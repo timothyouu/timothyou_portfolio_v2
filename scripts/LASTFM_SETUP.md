@@ -4,9 +4,11 @@ The "music" column on the About page shows your top five tracks from the last
 seven days. A daily GitHub Action (`.github/workflows/update-top-tracks.yml`)
 runs `scripts/update_top_tracks.py`, which calls Last.fm's `user.getTopTracks`
 with `period=7day` and overwrites one small JSON file in a public Vercel Blob
-store. It never commits to this repository, so regular music updates do not
-trigger portfolio deployments. The committed `data/v2/top-tracks.json` remains
-the display fallback if the Blob is unavailable.
+store. After a successful upload, the workflow commits the tracks and Pacific
+date to `data/v2/top-tracks-snapshot.json` on `main`. The date advances even
+when the track list stays the same. Vercel skips the build when that snapshot
+is the only change since the last successful deployment. The committed
+`data/v2/top-tracks.json` is the display fallback if the Blob is unavailable.
 
 Last.fm is used instead of the Spotify API because Spotify's `me/top/tracks`
 endpoint requires the account owner to have Premium. Last.fm's read API needs
@@ -59,7 +61,7 @@ If it changes, update that workflow value.
    environment with that URL. This value is public; it must not be the
    read-write token.
 3. Redeploy the current portfolio once so the browser bundle includes the URL.
-   Later daily workflow runs update only the Blob and do not redeploy the site.
+   Later daily workflow runs publish to Blob and commit the dated snapshot.
 
 ## 6. Test it locally
 
@@ -78,7 +80,7 @@ production store unless you intend to replace its current public list.
 
 - Last.fm errors or invalid tracks prevent uploads and preserve the last good
   list. If an upload response is lost, the write outcome can be uncertain;
-  inspect the public object before retrying. No repository commit is made.
+  inspect the public object before retrying.
 - Blob cache lifetime is five minutes, so an overwritten file may remain cached
   for up to five minutes. The About page fetches when opened; an already-open
   page needs a reload or navigation away and back to show newer tracks.

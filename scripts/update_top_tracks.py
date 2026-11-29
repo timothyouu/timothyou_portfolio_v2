@@ -10,11 +10,17 @@ Required env vars (GitHub Actions secrets):
     LASTFM_USER      your Last.fm username
     BLOB_READ_WRITE_TOKEN  a Vercel Blob read-write token
 
+Optional env var:
+    TOP_TRACKS_SNAPSHOT_PATH  local path for a dated snapshot after upload
+
 Output: public Blob at music/top-tracks.json
 """
 import json
 import os
 import sys
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 from vercel.blob import sync as blob
@@ -91,6 +97,17 @@ def main() -> int:
         allow_overwrite=True,
         cache_control_max_age=CACHE_CONTROL_MAX_AGE,
     )
+    snapshot_path = os.environ.get("TOP_TRACKS_SNAPSHOT_PATH")
+    if snapshot_path:
+        snapshot = {
+            "date": datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat(),
+            "tracks": tracks,
+        }
+        Path(snapshot_path).write_text(
+            json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+
     print(f"Published {len(tracks)} tracks to {uploaded.url}")
     for t in tracks:
         print(f"  - {t['name']} - {t['artist']}")
