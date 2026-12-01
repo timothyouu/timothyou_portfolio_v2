@@ -1,12 +1,8 @@
 {
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "tracks": [
     {
       "name": "Sunsetz",
-      "artist": "Cigarettes After Sex"
-    },
-    {
-      "name": "Sweet",
       "artist": "Cigarettes After Sex"
     },
     {
@@ -14,12 +10,16 @@
       "artist": "sombr"
     },
     {
-      "name": "ALMOND JOY",
-      "artist": "Yel"
+      "name": "Sweet",
+      "artist": "Cigarettes After Sex"
     },
     {
-      "name": "Stop the Wedding!",
-      "artist": "Ashe"
+      "name": "Bags",
+      "artist": "Clairo"
+    },
+    {
+      "name": "Coming Up Roses",
+      "artist": "Harry Styles"
     }
   ]
 }
