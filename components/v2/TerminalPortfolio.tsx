@@ -169,7 +169,7 @@ export default function TerminalPortfolio() {
   return (
     <>
       {version === 'v1' ? null : page === 'about'
-        ? <About goTo={setPage} setSettingsOpen={setSettingsOpen} />
+        ? <About goTo={setPage} setSettingsOpen={setSettingsOpen} realistic={t.hoverReveal !== 'ascii'} />
         : <Home goTo={setPage} setSettingsOpen={setSettingsOpen} />}
       <VersionToggle version={version} setVersion={setVersion} />
       {version !== 'v1' && (

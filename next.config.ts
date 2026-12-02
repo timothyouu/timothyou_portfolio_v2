@@ -12,6 +12,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   headers: async () => [
     { source: '/(.*)', headers: securityHeaders },
+    {
+      // Artwork pixels are immutable within a versioned path.
+      source: '/braille/v1/:asset*',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    },
   ],
 }
 

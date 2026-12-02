@@ -532,24 +532,34 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
 .about-hi .bio p.muted { color: var(--fg-muted); }
 .about-hi .portrait { width: 100%; max-width: 340px; min-width: 0; }
 .about-hi .portrait .ascii-frame { width: 100%; aspect-ratio: 1; }
-.about-hi .portrait .ascii-frame pre {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: max-content;
-  transform-origin: top left;
-  font-size: 1.2px;
-  line-height: 1.1;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  color: var(--fg);
+/* Braille and original photo share the same reserved frame. */
+.braille-frame {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
 }
-body:not(.reveal-realistic) .about-hi .portrait .ascii-frame.default-photo-failed:not(:hover) pre,
-body:not(.reveal-realistic) .about-hi .portrait .ascii-frame.reveal-photo-failed:hover pre,
-body.reveal-realistic .about-hi .portrait .ascii-frame.reveal-photo-failed:not(:hover) pre,
-body.reveal-realistic .about-hi .portrait .ascii-frame.default-photo-failed:hover pre {
-  opacity: 1 !important;
-  filter: none !important;
+.braille-frame .caption { color: var(--fg-muted); }
+.braille-frame:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.braille-frame .braille-art,
+.braille-frame .braille-photo { transition: opacity .18s ease; }
+.braille-frame .braille-art { object-fit: contain; background: #fff; }
+body.dark .braille-frame .braille-art { filter: invert(1); }
+.braille-frame .braille-photo { object-fit: cover; opacity: 0; }
+.braille-frame[data-photo-visible=true] .braille-art { opacity: 0; }
+.braille-frame[data-photo-visible=true] .braille-photo { opacity: 1; }
+.braille-unavailable {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .braille-frame .braille-art,
+  .braille-frame .braille-photo { transition: none; }
 }
 
 /* Experience timeline */
@@ -637,9 +647,11 @@ body.reveal-realistic .about-hi .portrait .ascii-frame.default-photo-failed:hove
   white-space: pre;
   transform-origin: top left;
 }
-.lore-grid .ascii-frame:hover {
-  transform: scale(1.06);
-  z-index: 10;
+@media (hover: hover) and (pointer: fine) {
+  .lore-grid .ascii-frame:hover {
+    transform: scale(1.06);
+    z-index: 10;
+  }
 }
 
 /* ---- V1 page ---- */
@@ -977,6 +989,9 @@ body.reveal-realistic .about-hi .portrait .ascii-frame.default-photo-failed:hove
 }
 
 /* ---- Responsive ---- */
+@media (761px <= width <= 1000px) {
+  .lore-grid { grid-template-columns: repeat(3, 1fr); }
+}
 @media (max-width: 760px) {
   .shell { padding: 20px 22px 80px; }
   .term-launch .kbd { display: none; }
