@@ -598,7 +598,7 @@ function verifyBudgets(current, baseline, profile) {
     check(sample.about.totals.image.requests <= 6, 'About initial navigation starts at most six image requests')
     check(sample.about.totals.image.bodyBytes <= 1024 * kb, 'About initial images transfer at most 1 MiB')
     if (sample.about.images.some(image => image.path.startsWith('/ascii-art/'))) {
-      check(sample.about.images.length === 1 && /^\/ascii-art\/v[123]\/portrait-(384|640|768|1024)\.webp$/.test(sample.about.images[0].path),
+      check(sample.about.images.length === 1 && /^\/ascii-art\/v[1-4]\/portrait-(384|640|768|1024)\.webp$/.test(sample.about.images[0].path),
         'About only requests the responsive portrait illustration before interaction')
       check(sample.about.totals.image.bodyBytes <= 192 * kb, 'Portrait illustration transfers at most 192 KiB')
     }
