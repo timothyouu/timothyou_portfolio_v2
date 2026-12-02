@@ -22,7 +22,7 @@ it('defers the original until toggled and retains the artwork while the photo lo
   const { container } = render(<BrailleImage {...props} realistic={false} />)
   const button = screen.getByRole('button', { name: 'Toggle portrait photo' })
   const illustration = container.querySelector('.ascii-original')
-  expect(illustration).toHaveAttribute('src', '/ascii-art/v4/portrait-384.webp')
+  expect(illustration).toHaveAttribute('src', '/ascii-art/v5/portrait-384.webp')
   expect(illustration).toHaveAttribute('srcset', expect.stringContaining('portrait-1024.webp 1024w'))
   expect(container.querySelector('.braille-art')).not.toBeInTheDocument()
   expect(container.querySelector('.braille-photo')).not.toBeInTheDocument()
