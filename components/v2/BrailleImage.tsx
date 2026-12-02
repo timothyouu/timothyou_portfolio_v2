@@ -10,26 +10,31 @@ type Props = {
   photo: string
   photoPosition?: string
   sizes: string
+  artSizes?: string
   wide?: boolean
   eager?: boolean
   realistic: boolean
 }
 
 export default function BrailleImage({
-  artwork, caption, photo, photoPosition, sizes, wide = false, eager = false, realistic,
+  artwork, caption, photo, photoPosition, sizes, artSizes, wide = false, eager = false, realistic,
 }: Props) {
   const frame = useRef<HTMLButtonElement>(null)
   const active = useNearViewport(frame, !eager)
   const [hovered, setHovered] = useState(false)
   const [selection, setSelection] = useState<{ realistic: boolean; photo: boolean }>()
   const [requested, setRequested] = useState(false)
-  const [artFailed, setArtFailed] = useState(false)
+  const [asciiFailed, setAsciiFailed] = useState(false)
+  const [brailleFailed, setBrailleFailed] = useState(false)
   const [photoReady, setPhotoReady] = useState(false)
   const [photoFailed, setPhotoFailed] = useState(false)
 
   const wantsPhoto = selection?.realistic === realistic ? selection.photo : realistic !== hovered
-  const showingPhoto = photoReady && !photoFailed && (wantsPhoto || artFailed)
-  const loadPhoto = realistic || requested || artFailed
+  const artworkUnavailable = asciiFailed && brailleFailed
+  const showingPhoto = photoReady && !photoFailed && (wantsPhoto || artworkUnavailable)
+  const loadPhoto = realistic || requested || artworkUnavailable
+  const artPath = '/ascii-art/v1/' + artwork + '-'
+  const artWidths = eager || wide ? [384, 640, 768, 1024] : [384, 640, 1024]
   const accessibleName = caption === 'me' ? 'Toggle portrait photo' : 'Toggle photo for ' + caption
 
   return (
@@ -51,7 +56,21 @@ export default function BrailleImage({
         setSelection({ realistic, photo: !wantsPhoto })
       }}
     >
-      {active && !artFailed && (
+      {active && !asciiFailed && (
+        <img
+          alt=""
+          className="ascii-original"
+          sizes={artSizes ?? sizes}
+          srcSet={artWidths.map((width) => artPath + width + '.webp ' + width + 'w').join(', ')}
+          src={artPath + '384.webp'}
+          loading="eager"
+          fetchPriority={eager ? 'high' : undefined}
+          decoding="async"
+          draggable={false}
+          onError={() => setAsciiFailed(true)}
+        />
+      )}
+      {active && asciiFailed && !brailleFailed && (
         <Image
           alt=""
           className="braille-art"
@@ -61,7 +80,7 @@ export default function BrailleImage({
           loading="eager"
           fetchPriority={eager ? 'high' : undefined}
           draggable={false}
-          onError={() => setArtFailed(true)}
+          onError={() => setBrailleFailed(true)}
         />
       )}
       {active && loadPhoto && !photoFailed && (
@@ -78,7 +97,7 @@ export default function BrailleImage({
           onError={() => setPhotoFailed(true)}
         />
       )}
-      {artFailed && photoFailed && <span className="braille-unavailable">Image unavailable</span>}
+      {artworkUnavailable && photoFailed && <span className="braille-unavailable">Image unavailable</span>}
       <span className="caption">{caption}</span>
     </button>
   )
