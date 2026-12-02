@@ -16,14 +16,24 @@ it('keeps deferred captions in place and loads art and photos as the tile approa
     const frame = getByText('gallery tile').parentElement
     if (!frame) throw new Error('The gallery tile should have a frame')
     const [notify] = createObserver.mock.calls[0]
+    const bounds = frame.getBoundingClientRect()
+    const entry = (isIntersecting: boolean): IntersectionObserverEntry => ({
+      target: frame,
+      isIntersecting,
+      boundingClientRect: bounds,
+      intersectionRect: bounds,
+      intersectionRatio: isIntersecting ? 1 : 0,
+      rootBounds: null,
+      time: 0,
+    })
     expect(observe).toHaveBeenCalledWith(frame)
     expect(container.querySelector('pre')).not.toBeInTheDocument()
     expect(container.querySelector('img')).not.toBeInTheDocument()
 
-    act(() => notify([{ target: frame, isIntersecting: false } as IntersectionObserverEntry], observer))
+    act(() => notify([entry(false)], observer))
     expect(container.querySelector('pre')).not.toBeInTheDocument()
 
-    act(() => notify([{ target: frame, isIntersecting: true } as IntersectionObserverEntry], observer))
+    act(() => notify([entry(true)], observer))
     expect(container.querySelector('pre')).toHaveTextContent('tile art')
     expect(container.querySelector('.default-img')).toHaveAttribute('src', expect.stringContaining('%2Fuploads%2Fbefore%252C%2520image.jpg'))
     expect(container.querySelector('.reveal')).toHaveAttribute('src', expect.stringContaining('%2Fafter.jpg'))
