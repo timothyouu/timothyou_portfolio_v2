@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render } from '@testing-library/react'
 import AsciiImage from '@/components/v2/AsciiImage'
 
 it('keeps deferred captions in place and loads art and photos as the tile approaches the viewport', () => {
@@ -51,4 +51,30 @@ it('displays the portrait photos without waiting for ASCII and retains the match
   expect(container.querySelector('pre')).toHaveTextContent('steam rising softly here')
   act(() => window.dispatchEvent(new CustomEvent('portfolio:easter', { detail: { theme: 'none' } })))
   expect(container.querySelector('pre')).toHaveTextContent('portrait art')
+})
+
+
+it('loads the portrait fallback only after a photo fails and keeps the other photo available', async () => {
+  const loadAscii = jest.fn(async (): Promise<string> => 'portrait art')
+  const { container, findByText } = render(
+    <AsciiImage loadAscii={loadAscii} asciiOnPhotoError caption="portrait" defaultUrl="/portrait-default.jpg" revealUrl="/portrait-real.jpg" />,
+  )
+  const defaultPhoto = container.querySelector('.default-img')
+  const revealPhoto = container.querySelector('.reveal')
+  if (!defaultPhoto || !revealPhoto) throw new Error('Both portrait photos should initially be available')
+  expect(loadAscii).not.toHaveBeenCalled()
+  expect(container.querySelector('pre')).not.toBeInTheDocument()
+
+  fireEvent.error(defaultPhoto)
+
+  expect(await findByText('portrait art')).toBeInTheDocument()
+  expect(container.querySelector('.ascii-frame')).toHaveClass('default-photo-failed')
+  expect(defaultPhoto).not.toBeInTheDocument()
+  expect(revealPhoto).toBeInTheDocument()
+
+  fireEvent.error(revealPhoto)
+
+  expect(container.querySelector('.ascii-frame')).toHaveClass('reveal-photo-failed')
+  expect(revealPhoto).not.toBeInTheDocument()
+  expect(loadAscii).toHaveBeenCalledTimes(1)
 })
