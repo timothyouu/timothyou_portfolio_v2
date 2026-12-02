@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
     { source: '/(.*)', headers: securityHeaders },
     {
       // Artwork pixels are immutable within a versioned path.
-      source: '/:art(braille|ascii-art)/v1/:asset*',
+      source: '/:art(braille|ascii-art)/:version(v1|v2)/:asset*',
       headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
     },
   ],

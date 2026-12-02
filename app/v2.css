@@ -630,13 +630,12 @@ body.dark .braille-frame :is(.ascii-original, .braille-art) { filter: invert(1);
 }
 .lore-grid .ascii-frame {
   width: 100%;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 4 / 3;
   container-type: inline-size;
   overflow: hidden;
   transition: transform .25s ease;
   z-index: 0;
 }
-.lore-grid .ascii-frame.wide { grid-column: span 2; aspect-ratio: 2 / 1; }
 .lore-grid .ascii-frame pre {
   position: absolute;
   top: 0;

@@ -10,14 +10,12 @@ type Props = {
   photo: string
   photoPosition?: string
   sizes: string
-  artSizes?: string
-  wide?: boolean
   eager?: boolean
   realistic: boolean
 }
 
 export default function BrailleImage({
-  artwork, caption, photo, photoPosition, sizes, artSizes, wide = false, eager = false, realistic,
+  artwork, caption, photo, photoPosition, sizes, eager = false, realistic,
 }: Props) {
   const frame = useRef<HTMLButtonElement>(null)
   const active = useNearViewport(frame, !eager)
@@ -33,15 +31,15 @@ export default function BrailleImage({
   const artworkUnavailable = asciiFailed && brailleFailed
   const showingPhoto = photoReady && !photoFailed && (wantsPhoto || artworkUnavailable)
   const loadPhoto = realistic || requested || artworkUnavailable
-  const artPath = '/ascii-art/v1/' + artwork + '-'
-  const artWidths = eager || wide ? [384, 640, 768, 1024] : [384, 640, 1024]
+  const artPath = '/ascii-art/v2/' + artwork + '-'
+  const artWidths = eager ? [384, 640, 768, 1024] : [384, 640, 1024]
   const accessibleName = caption === 'me' ? 'Toggle portrait photo' : 'Toggle photo for ' + caption
 
   return (
     <button
       ref={frame}
       type="button"
-      className={wide ? 'ascii-frame braille-frame wide' : 'ascii-frame braille-frame'}
+      className="ascii-frame braille-frame"
       aria-label={accessibleName}
       aria-pressed={showingPhoto}
       data-photo-visible={showingPhoto}
@@ -60,7 +58,7 @@ export default function BrailleImage({
         <img
           alt=""
           className="ascii-original"
-          sizes={artSizes ?? sizes}
+          sizes={sizes}
           srcSet={artWidths.map((width) => artPath + width + '.webp ' + width + 'w').join(', ')}
           src={artPath + '384.webp'}
           loading="eager"
