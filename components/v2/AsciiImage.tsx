@@ -7,6 +7,7 @@ import { ASCII_DATA } from '@/data/v2/ascii-data'
 type Props = {
   ascii?: string
   loadAscii?: () => Promise<string>
+  asciiOnPhotoError?: boolean
   caption?: string
   label?: string
   height?: number | string
@@ -63,15 +64,22 @@ function buildPlaceholder(text?: string) {
 
 export default function AsciiImage({
   ascii, loadAscii, caption, label, height, width, className = '', revealUrl, revealPosition, defaultUrl,
-  imageSizes, defer = false,
+  imageSizes, defer = false, asciiOnPhotoError = false,
 }: Props) {
   const [easterTheme, setEasterTheme] = useState(getEasterTheme)
   const [approached, setApproached] = useState(false)
   const [loadedAscii, setLoadedAscii] = useState<string>()
+  const [failedDefaultUrl, setFailedDefaultUrl] = useState<string>()
+  const [failedRevealUrl, setFailedRevealUrl] = useState<string>()
   const frameRef = useRef<HTMLDivElement>(null)
   const preRef = useRef<HTMLPreElement>(null)
   const active = !defer || approached
-  const displayAscii = easterTheme === 'matcha' ? ASCII_DATA.matcha_cup : ascii ?? loadedAscii
+  const defaultPhotoFailed = asciiOnPhotoError && defaultUrl !== undefined && failedDefaultUrl === defaultUrl
+  const revealPhotoFailed = asciiOnPhotoError && revealUrl !== undefined && failedRevealUrl === revealUrl
+  const photoFailed = defaultPhotoFailed || revealPhotoFailed
+  const showAscii = !asciiOnPhotoError || photoFailed
+  const art = easterTheme === 'matcha' ? ASCII_DATA.matcha_cup : ascii ?? loadedAscii
+  const displayAscii = showAscii ? art : undefined
 
   useEffect(() => {
     const frame = frameRef.current
@@ -80,7 +88,7 @@ export default function AsciiImage({
   }, [active])
 
   useEffect(() => {
-    if (!active || !loadAscii) return
+    if (!active || !showAscii || !loadAscii) return
     let cancelled = false
     void loadAscii().then((art) => {
       if (!cancelled) setLoadedAscii(art)
@@ -88,7 +96,7 @@ export default function AsciiImage({
       // The photos still display if the ASCII chunk fails to load.
     })
     return () => { cancelled = true }
-  }, [active, loadAscii])
+  }, [active, loadAscii, showAscii])
 
   useEffect(() => {
     if (!active) return
@@ -112,9 +120,13 @@ export default function AsciiImage({
 
       const wide = frame.classList.contains('wide')
       const scale = wide ? frameHeight / textHeight : Math.min(frameWidth / textWidth, frameHeight / textHeight)
-      const left = wide ? `${(frameWidth - textWidth * scale) / 2}px` : '0px'
+      const left = wide || photoFailed ? `${(frameWidth - textWidth * scale) / 2}px` : '0px'
       const transform = `scale(${scale})`
       if (pre.style.left !== left) pre.style.left = left
+      if (photoFailed) {
+        const top = `${(frameHeight - textHeight * scale) / 2}px`
+        if (pre.style.top !== top) pre.style.top = top
+      }
       if (pre.style.transform !== transform) pre.style.transform = transform
     }
 
@@ -128,20 +140,50 @@ export default function AsciiImage({
     observer.observe(frame)
     observer.observe(pre)
     return () => observer.disconnect()
-  }, [active, className, displayAscii])
+  }, [active, className, displayAscii, photoFailed])
 
   const position = revealPosition || 'center 50%'
   const imageStyle = { objectFit: 'cover', objectPosition: position } as const
+  const frameClassName = [
+    'ascii-frame',
+    className,
+    defaultUrl && 'has-default',
+    defaultPhotoFailed && 'default-photo-failed',
+    revealPhotoFailed && 'reveal-photo-failed',
+  ].filter(Boolean).join(' ')
 
   return (
-    <div className={`ascii-frame ${className}${defaultUrl ? ' has-default' : ''}`} style={{ height, width }} ref={frameRef}>
+    <div className={frameClassName} style={{ height, width }} ref={frameRef}>
       {active && (
         <>
           {displayAscii && <pre ref={preRef}>{displayAscii}</pre>}
-          {defaultUrl && <Image className="default-img" alt="" fill loading="eager" sizes={imageSizes} src={imageSource(defaultUrl)} style={imageStyle} draggable={false} />}
-          {revealUrl
-            ? <Image className="reveal" alt="" fill loading="eager" sizes={imageSizes} src={imageSource(revealUrl)} style={imageStyle} draggable={false} />
-            : <div className="reveal" style={{ backgroundImage: buildPlaceholder(label || caption), backgroundPosition: position }} />}
+          {defaultUrl && !defaultPhotoFailed && (
+            <Image
+              className="default-img"
+              alt=""
+              fill
+              loading="eager"
+              sizes={imageSizes}
+              src={imageSource(defaultUrl)}
+              style={imageStyle}
+              draggable={false}
+              onError={asciiOnPhotoError ? () => setFailedDefaultUrl(defaultUrl) : undefined}
+            />
+          )}
+          {revealUrl && !revealPhotoFailed && (
+            <Image
+              className="reveal"
+              alt=""
+              fill
+              loading="eager"
+              sizes={imageSizes}
+              src={imageSource(revealUrl)}
+              style={imageStyle}
+              draggable={false}
+              onError={asciiOnPhotoError ? () => setFailedRevealUrl(revealUrl) : undefined}
+            />
+          )}
+          {!revealUrl && <div className="reveal" style={{ backgroundImage: buildPlaceholder(label || caption), backgroundPosition: position }} />}
         </>
       )}
       {caption && <div className="caption">{caption}</div>}

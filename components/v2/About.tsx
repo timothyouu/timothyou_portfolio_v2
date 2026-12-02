@@ -68,6 +68,7 @@ export default function About({ goTo, setSettingsOpen }: { goTo: (p: string) => 
         <div className="portrait">
           <AsciiImage
             loadAscii={loadPortraitAscii}
+            asciiOnPhotoError
             caption="me"
             label="profile photo"
             imageSizes={PORTRAIT_SIZES}

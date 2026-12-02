@@ -532,7 +532,25 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
 .about-hi .bio p.muted { color: var(--fg-muted); }
 .about-hi .portrait { width: 100%; max-width: 340px; min-width: 0; }
 .about-hi .portrait .ascii-frame { width: 100%; aspect-ratio: 1; }
-.about-hi .portrait .ascii-frame pre { font-size: 1.2px; line-height: 1.1; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; color: var(--fg); }
+.about-hi .portrait .ascii-frame pre {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  transform-origin: top left;
+  font-size: 1.2px;
+  line-height: 1.1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--fg);
+}
+body:not(.reveal-realistic) .about-hi .portrait .ascii-frame.default-photo-failed:not(:hover) pre,
+body:not(.reveal-realistic) .about-hi .portrait .ascii-frame.reveal-photo-failed:hover pre,
+body.reveal-realistic .about-hi .portrait .ascii-frame.reveal-photo-failed:not(:hover) pre,
+body.reveal-realistic .about-hi .portrait .ascii-frame.default-photo-failed:hover pre {
+  opacity: 1 !important;
+  filter: none !important;
+}
 
 /* Experience timeline */
 .timeline { display: flex; flex-direction: column; gap: 0; }
