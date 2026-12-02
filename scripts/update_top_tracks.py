@@ -1,88 +1,56 @@
 #!/usr/bin/env python3
-"""Fetch my top 5 Last.fm tracks (last 7 days) and publish them to Vercel Blob.
+"""Rank weekly Last.fm play counts from a public RSS feed and publish to Blob.
 
-Last.fm scrobbles your Spotify plays, and its read API needs only an API key
-(no OAuth, no Premium). Run daily by .github/workflows/update-top-tracks.yml.
-Last.fm failures never upload. An upload timeout can have an uncertain outcome.
-
-Required env vars (GitHub Actions secrets):
-    LASTFM_API_KEY   your Last.fm API key
-    LASTFM_USER      your Last.fm username
-    BLOB_READ_WRITE_TOKEN  a Vercel Blob read-write token
-
-Optional env var:
-    TOP_TRACKS_SNAPSHOT_PATH  local path for a dated snapshot after upload
-
-Output: public Blob at music/top-tracks.json
+LASTFM_USER is the public Last.fm username.
+BLOB_READ_WRITE_TOKEN is the Vercel Blob write credential.
+TOP_TRACKS_SNAPSHOT_PATH optionally saves a dated snapshot after upload.
 """
 import json
 import os
 import sys
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
+from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
 import requests
 from vercel.blob import sync as blob
 
-API_URL = "https://ws.audioscrobbler.com/2.0/"
+FEED_URL = "https://lfm.xiffy.nl"
+LASTFM_NAMESPACE = {"lastfm": "https://www.last.fm/api"}
 PERIOD = "7day"
 LIMIT = 5
 OUTPUT_PATH = "music/top-tracks.json"
 CACHE_CONTROL_MAX_AGE = 300
 
 
-def lastfm_error_detail(data: object) -> str:
-    if isinstance(data, dict) and type(data.get("error")) is int:
-        return f" (code {data['error']})"
-    return ""
+def fetch_tracks(user: str) -> list[dict[str, str]]:
+    url = f"{FEED_URL}/{quote(user, safe='')}/toptracks"
+    response = requests.get(url, params={"period": PERIOD}, timeout=30)
+    response.raise_for_status()
+    return rank_tracks(response.content, user)
 
 
-def fetch_tracks(api_key: str, user: str) -> list[dict[str, str]] | None:
-    resp = requests.get(
-        API_URL,
-        params={
-            "method": "user.gettoptracks",
-            "user": user,
-            "period": PERIOD,
-            "limit": LIMIT,
-            "api_key": api_key,
-            "format": "json",
-        },
-        timeout=30,
-    )
-    resp.raise_for_status()
-    data = resp.json()
+def rank_tracks(xml: bytes, user: str) -> list[dict[str, str]]:
+    channel = ElementTree.fromstring(xml).find("channel")
+    if channel is None or channel.findtext("title") != f"{user} - Top tracks [{PERIOD}]":
+        raise ValueError("Unexpected Last.fm feed")
 
-    if not isinstance(data, dict):
-        raise ValueError("Invalid response")
-    if "error" in data:
-        detail = lastfm_error_detail(data)
-        print(f"ERROR: Last.fm API error{detail}; leaving Blob unchanged.", file=sys.stderr)
-        return None
+    tracks = []
+    ranks: set[int] = set()
+    for item in channel.findall("item"):
+        name = item.findtext("lastfm:track", default="", namespaces=LASTFM_NAMESPACE).strip()
+        artist = item.findtext("lastfm:artist", default="", namespaces=LASTFM_NAMESPACE).strip()
+        plays = int(item.findtext("lastfm:playcount", default="", namespaces=LASTFM_NAMESPACE))
+        rank = int(item.findtext("lastfm:rank", default="", namespaces=LASTFM_NAMESPACE))
+        if not name or not artist or plays < 1 or rank < 1 or rank in ranks:
+            raise ValueError("Invalid Last.fm track")
+        ranks.add(rank)
+        tracks.append((plays, rank, {"name": name, "artist": artist}))
 
-    toptracks = data.get("toptracks")
-    if not isinstance(toptracks, dict):
-        raise ValueError("Invalid toptracks")
-    items = toptracks.get("track")
-    if not isinstance(items, list) or not items:
-        print("ERROR: Last.fm returned no tracks; leaving Blob unchanged.", file=sys.stderr)
-        return None
-
-    tracks = [
-        {
-            "name": t["name"],
-            "artist": t["artist"]["name"],
-        }
-        for t in items[:LIMIT]
-    ]
-
-    if any(
-        not isinstance(value, str) or not value.strip()
-        for track in tracks for value in track.values()
-    ):
-        raise ValueError("Invalid track data")
-    return [{key: value.strip() for key, value in track.items()} for track in tracks]
+    tracks.sort(key=lambda track: (-track[0], track[1]))
+    return [track for _, _, track in tracks[:LIMIT]]
 
 
 def write_snapshot(path: str, tracks: list[dict[str, str]]) -> None:
@@ -97,35 +65,29 @@ def write_snapshot(path: str, tracks: list[dict[str, str]]) -> None:
 
 
 def main() -> int:
-    api_key = os.environ.get("LASTFM_API_KEY")
-    user = os.environ.get("LASTFM_USER")
-    blob_token = os.environ.get("BLOB_READ_WRITE_TOKEN")
-    if not (api_key and user and blob_token):
-        print(
-            "ERROR: LASTFM_API_KEY, LASTFM_USER, and BLOB_READ_WRITE_TOKEN must all be set.",
-            file=sys.stderr,
-        )
+    user = os.environ.get("LASTFM_USER", "").strip()
+    if not user or not os.environ.get("BLOB_READ_WRITE_TOKEN"):
+        print("ERROR: LASTFM_USER and BLOB_READ_WRITE_TOKEN must both be set.", file=sys.stderr)
         return 1
 
     try:
-        tracks = fetch_tracks(api_key, user)
+        tracks = fetch_tracks(user)
     except requests.HTTPError as error:
-        detail = ""
-        if error.response is not None:
-            detail = f" (HTTP {error.response.status_code})"
-            try:
-                detail += lastfm_error_detail(error.response.json())
-            except ValueError:
-                pass
-        print(f"ERROR: Last.fm request failed{detail}; leaving Blob unchanged.", file=sys.stderr)
+        status = error.response.status_code if error.response is not None else None
+        detail = f" (HTTP {status})" if status is not None else ""
+        print(f"ERROR: Last.fm feed request failed{detail}; leaving Blob unchanged.", file=sys.stderr)
         return 1
-    except (ValueError, TypeError, KeyError):
-        print("ERROR: Invalid Last.fm response; leaving Blob unchanged.", file=sys.stderr)
+    except (ElementTree.ParseError, ValueError):
+        print("ERROR: Invalid Last.fm feed; leaving Blob unchanged.", file=sys.stderr)
         return 1
     except requests.RequestException as error:
-        print(f"ERROR: Last.fm request failed ({type(error).__name__}); leaving Blob unchanged.", file=sys.stderr)
+        print(
+            f"ERROR: Last.fm feed request failed ({type(error).__name__}); leaving Blob unchanged.",
+            file=sys.stderr,
+        )
         return 1
-    if tracks is None:
+    if not tracks:
+        print("ERROR: Last.fm feed returned no weekly tracks; leaving Blob unchanged.", file=sys.stderr)
         return 1
 
     payload = json.dumps(tracks, indent=2, ensure_ascii=False).encode("utf-8")
