@@ -3,7 +3,7 @@ import About from '@/components/v2/About'
 import fallback from '@/data/v2/top-tracks.json'
 import { titleCase } from '@/lib/utils'
 
-jest.mock('@/components/v2/AsciiImage', () => () => null)
+jest.mock('@/components/v2/BrailleImage', () => () => null)
 jest.mock('@/components/v2/TopBar', () => () => null)
 jest.mock('@/components/v2/Footer', () => () => null)
 

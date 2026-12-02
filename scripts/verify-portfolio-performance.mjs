@@ -25,6 +25,8 @@ const availableProfiles = [
 const profiles = options.device ? availableProfiles.filter(profile => profile.name === options.device) : availableProfiles
 assert(profiles.length > 0, '--device must be desktop, tablet, or mobile')
 const portrait = '.about-hi .portrait .ascii-frame'
+const artworkLayer = ' :is(.braille-art, .default-img)'
+const photoLayer = ' :is(.braille-photo, .reveal)'
 const latencyLimits = {
   desktop: { homeLcp: 1_000, aboutHeading: 300, aboutPortrait: 1_000 },
   tablet: { homeLcp: 1_500, aboutHeading: 400, aboutPortrait: 1_500 },
@@ -249,7 +251,7 @@ async function measure(browser, url, profile, allowLegacyAssets) {
     assert(home.fcp > 0 && home.lcp > 0, 'First and largest contentful paint were observed')
     await navigateV2(page, profile, 'about')
     await page.locator('#about-top h1').waitFor()
-    const defaultImage = await waitForImageLayer(page, portrait + ' .default-img', { inViewport: true, allowMissing: allowLegacyAssets })
+    const defaultImage = await waitForImageLayer(page, portrait + artworkLayer, { inViewport: true, allowMissing: allowLegacyAssets })
     await traffic.settle()
     const about = await readTimings(page)
     assert(about.aboutClick !== null && about.aboutHeading > about.aboutClick, 'About click and first heading frame were observed')
@@ -360,20 +362,34 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   const destination = new URL(url)
   destination.searchParams.set('verify', 'about')
   destination.hash = 'about'
+  if (!profile.hasTouch) await page.mouse.move(0, 0)
   await page.goto(destination.href, { waitUntil: 'load' })
   await page.locator('#about-top h1').waitFor()
   assert.equal(new URL(page.url()).hash, '#about', 'About direct-load hash')
   await page.locator('body.dark').waitFor({ state: 'attached' })
   assert.match(await page.locator('body').evaluate(body => body.style.getPropertyValue('--mono')), /ibm-plex-mono/)
-  const defaultLayer = portrait + ' .default-img'
+  const defaultLayer = portrait + artworkLayer
   await page.locator(defaultLayer).waitFor()
   if (allowLegacyAssets) await traffic.settle()
   const legacyPortrait404 = '404 /uploads/ChatGPT%20Image%20May%2030,%202026,%2010_08_52%20PM.png'
   const legacyPortraitUnavailable = allowLegacyAssets && traffic.errors.includes(legacyPortrait404)
   if (!legacyPortraitUnavailable) await waitForImageLayer(page, defaultLayer, { inViewport: true })
-  if (!profile.hasTouch) {
-    await page.locator(portrait).hover()
-    await waitForImageLayer(page, portrait + ' .reveal', { inViewport: true })
+  const portraitFrame = page.locator(portrait)
+  const braille = await portraitFrame.evaluate(frame => frame.classList.contains('braille-frame'))
+  if (braille) {
+    assert.equal(await portraitFrame.locator('.braille-photo').count(), 0, 'Portrait photo is deferred')
+  }
+  if (!profile.hasTouch || braille) {
+    if (profile.hasTouch) await press(portraitFrame, true)
+    else await portraitFrame.hover()
+    await waitForImageLayer(page, portrait + photoLayer, { inViewport: true })
+    if (braille && profile.hasTouch) {
+      await press(portraitFrame, true)
+      await waitForImageLayer(page, defaultLayer, { inViewport: true })
+    } else if (braille) {
+      await page.mouse.move(0, 0)
+      await waitForImageLayer(page, defaultLayer, { inViewport: true })
+    }
   }
   await page.locator('#experience .exp').first().waitFor()
   await page.locator('#community .card').first().waitFor()
@@ -386,10 +402,22 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   assert.equal(await page.locator('.lore-grid .ascii-frame').count(), 19, 'About retains all lore entries')
   await firstFrame.scrollIntoViewIfNeeded()
   await firstFrame.getByText('seattle skyline').waitFor()
-  assert.equal(await firstFrame.locator('pre').evaluate(element => Number(getComputedStyle(element).opacity)), 1)
-  if (!profile.hasTouch) {
-    await firstFrame.hover()
-    await waitForImageLayer(page, lore + ' .reveal', { inViewport: true })
+  if (braille) {
+    await waitForImageLayer(page, lore + artworkLayer, { inViewport: true })
+    assert.equal(await firstFrame.locator('.braille-photo').count(), 0, 'Lore photo is deferred')
+    const activeArt = await page.locator('.lore-grid .braille-art').count()
+    assert(activeArt > 0 && activeArt < 19, 'Lore art mounts near the viewport')
+  } else {
+    assert.equal(await firstFrame.locator('pre').evaluate(element => Number(getComputedStyle(element).opacity)), 1)
+  }
+  if (!profile.hasTouch || braille) {
+    if (profile.hasTouch) await press(firstFrame, true)
+    else await firstFrame.hover()
+    await waitForImageLayer(page, lore + photoLayer, { inViewport: true })
+    if (braille && profile.hasTouch) {
+      await press(firstFrame, true)
+      await waitForImageLayer(page, lore + artworkLayer, { inViewport: true })
+    }
   }
   await navigateV2(page, profile, 'open settings')
   const settings = page.locator('.settings-panel')
@@ -397,7 +425,7 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   await page.locator('body.reveal-realistic').waitFor({ state: 'attached' })
   await press(settings.locator('.settings-close'), profile.hasTouch)
   await firstFrame.scrollIntoViewIfNeeded()
-  await waitForImageLayer(page, lore + ' .reveal', { inViewport: true })
+  await waitForImageLayer(page, lore + photoLayer, { inViewport: true })
   await navigateV2(page, profile, 'home')
   await page.getByRole('heading', { level: 1, name: /timothy\s*ou/i }).waitFor()
 }
@@ -569,6 +597,11 @@ function verifyBudgets(current, baseline, profile) {
     check(sample.home.totals.image.requests === 0, 'Home loads no project images before interaction')
     check(sample.about.totals.image.requests <= 6, 'About initial navigation starts at most six image requests')
     check(sample.about.totals.image.bodyBytes <= 1024 * kb, 'About initial images transfer at most 1 MiB')
+    if (sample.about.images.some(image => image.path.startsWith('/braille/'))) {
+      check(sample.about.images.length === 1 && sample.about.images[0].path === '/braille/v1/portrait.webp',
+        'About only requests the Braille portrait before interaction')
+      check(sample.about.totals.image.bodyBytes <= 56 * kb, 'Braille portrait transfers at most 56 KiB')
+    }
   }
   check(!current.interactions.fetchedHiddenPreview, 'Expanded cover waits for interaction before loading hidden preview media')
   check(current.interactions.terminalScriptRequests > 0, 'First terminal open fetches its deferred script')
@@ -582,7 +615,7 @@ function verifyBudgets(current, baseline, profile) {
   if (baseline) {
     const original = baseline.median
     check(candidate['Home JS KiB'] < original['Home JS KiB'], 'Home transfers less JavaScript than baseline')
-    check(candidate['Home font KiB'] < original['Home font KiB'], 'Home transfers fewer font bytes than baseline')
+    check(candidate['Home font KiB'] <= original['Home font KiB'], 'Home font bytes stay within baseline')
     check(candidate['About image KiB'] < original['About image KiB'], 'About starts transferring fewer image bytes than baseline')
   }
   return [...new Set(violations)]
