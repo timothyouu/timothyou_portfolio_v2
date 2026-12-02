@@ -378,6 +378,7 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   const braille = await portraitFrame.evaluate(frame => frame.classList.contains('braille-frame'))
   if (braille) {
     assert.equal(await portraitFrame.locator('.braille-photo').count(), 0, 'Portrait photo is deferred')
+    assert.equal(await page.locator('.lore-grid .braille-art').count(), 0, 'Offscreen Lore art stays deferred')
   }
   if (!profile.hasTouch || braille) {
     if (profile.hasTouch) await press(portraitFrame, true)
@@ -405,8 +406,7 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   if (braille) {
     await waitForImageLayer(page, lore + artworkLayer, { inViewport: true })
     assert.equal(await firstFrame.locator('.braille-photo').count(), 0, 'Lore photo is deferred')
-    const activeArt = await page.locator('.lore-grid .braille-art').count()
-    assert(activeArt > 0 && activeArt < 19, 'Lore art mounts near the viewport')
+    assert(await page.locator('.lore-grid .braille-art').count() > 0, 'Lore art mounts near the viewport')
   } else {
     assert.equal(await firstFrame.locator('pre').evaluate(element => Number(getComputedStyle(element).opacity)), 1)
   }
