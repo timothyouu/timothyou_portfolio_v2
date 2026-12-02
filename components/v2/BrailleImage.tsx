@@ -9,13 +9,14 @@ type Props = {
   caption: string
   photo: string
   photoPosition?: string
+  photoBased?: boolean
   sizes: string
   eager?: boolean
   realistic: boolean
 }
 
 export default function BrailleImage({
-  artwork, caption, photo, photoPosition, sizes, eager = false, realistic,
+  artwork, caption, photo, photoPosition, photoBased = false, sizes, eager = false, realistic,
 }: Props) {
   const frame = useRef<HTMLButtonElement>(null)
   const active = useNearViewport(frame, !eager)
@@ -31,7 +32,7 @@ export default function BrailleImage({
   const artworkUnavailable = asciiFailed && brailleFailed
   const showingPhoto = photoReady && !photoFailed && (wantsPhoto || artworkUnavailable)
   const loadPhoto = realistic || requested || artworkUnavailable
-  const artPath = '/ascii-art/v2/' + artwork + '-'
+  const artPath = `/ascii-art/${photoBased ? 'v3' : 'v2'}/${artwork}-`
   const artWidths = eager ? [384, 640, 768, 1024] : [384, 640, 1024]
   const accessibleName = caption === 'me' ? 'Toggle portrait photo' : 'Toggle photo for ' + caption
 
