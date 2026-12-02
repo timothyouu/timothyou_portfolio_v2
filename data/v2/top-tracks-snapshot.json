@@ -1,13 +1,13 @@
 {
-  "date": "2026-11-30",
+  "date": "2026-12-02",
   "tracks": [
+    {
+      "name": "Stop the Wedding!",
+      "artist": "Ashe"
+    },
     {
       "name": "Sunsetz",
       "artist": "Cigarettes After Sex"
-    },
-    {
-      "name": "do i ever cross your mind",
-      "artist": "sombr"
     },
     {
       "name": "Sweet",
@@ -18,8 +18,8 @@
       "artist": "Clairo"
     },
     {
-      "name": "Coming Up Roses",
-      "artist": "Harry Styles"
+      "name": "Cinnamon Girl",
+      "artist": "Lana Del Rey"
     }
   ]
 }
