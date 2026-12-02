@@ -13,8 +13,6 @@ const FALLBACK_TOP_TRACKS = topTracksData as Track[]
 
 const PORTRAIT_SIZES = '(max-width: 384px) calc(100vw - 44px), 340px'
 const LORE_SIZES = '(max-width: 760px) calc(50vw - 28px), (max-width: 1000px) calc((100vw - 104px) / 3), (max-width: 1100px) calc(20vw - 26px), 194px'
-const WIDE_LORE_SIZES = '(max-width: 760px) calc(100vw - 44px), (max-width: 1000px) calc((200vw - 172px) / 3), (max-width: 1100px) calc(40vw - 40px), 400px'
-const WIDE_ART_SIZES = '(max-width: 760px) calc(75vw - 33px), (max-width: 1000px) calc(50vw - 43px), (max-width: 1100px) calc(30vw - 30px), 300px'
 
 function TopTracks() {
   const [topTracks, setTopTracks] = useState<Track[]>(FALLBACK_TOP_TRACKS)
@@ -47,29 +45,28 @@ type LorePhoto = {
   caption: string
   photo: string
   photoPosition?: string
-  wide?: boolean
 }
 
 const lorePhotos: LorePhoto[] = [
-  { artwork: "seattle-skyline", caption: "seattle skyline", photo: "/uploads/space_needle2-ebececc4.jpg", photoPosition: "center 15%", wide: true },
+  { artwork: "seattle-skyline", caption: "seattle skyline", photo: "/uploads/space_needle2-ebececc4.jpg", photoPosition: "center 15%" },
   { artwork: "taco-trip", caption: "taco trip", photo: "/uploads/IMG_9129-2314c628.jpg" },
   { artwork: "teamlab-balls", caption: "teamlabs balls", photo: "/uploads/balls-e2e8a6fe.jpg" },
   { artwork: "heytea-run", caption: "heytea run", photo: "/uploads/IMG_9035-2ce0c16b.jpg" },
-  { artwork: "la-hacks", caption: "lahacks", photo: "/uploads/IMG_8830-8458d277.JPG", wide: true },
+  { artwork: "la-hacks", caption: "lahacks", photo: "/uploads/IMG_8830-8458d277.JPG" },
   { artwork: "heytea-selfie", caption: "heytea selfie", photo: "/uploads/heytea_gang-b66fcda1.jpg" },
   { artwork: "diamondhacks", caption: "diamondhacks", photo: "/uploads/diamondhacks-ea5635d3.jpg" },
   { artwork: "photomatica", caption: "photomatica", photo: "/uploads/photomatic-c91e334f.jpg" },
-  { artwork: "uw-cherry-blossoms", caption: "uw cherry blossoms", photo: "/uploads/uw_cherry_blossom2-39d93bd4.jpg", wide: true },
+  { artwork: "uw-cherry-blossoms", caption: "uw cherry blossoms", photo: "/uploads/uw_cherry_blossom2-39d93bd4.jpg" },
   { artwork: "field-of-light", caption: "field of light", photo: "/uploads/light_field-8d968858.jpg" },
   { artwork: "figma-boba", caption: "figma boba", photo: "/uploads/figma_boba-d79270c6.jpg" },
   { artwork: "devfest-la", caption: "devfest la", photo: "/uploads/google_devfest-850e6b52.jpg" },
   { artwork: "lone-cypress", caption: "lone cypress", photo: "/uploads/lone_cypress-2054df0d.JPEG" },
-  { artwork: "snoqualmie-falls", caption: "snoqualmie falls", photo: "/uploads/snoqualmie_falls-24f9860d.jpg", wide: true },
+  { artwork: "snoqualmie-falls", caption: "snoqualmie falls", photo: "/uploads/snoqualmie_falls-24f9860d.jpg" },
   { artwork: "calhacks-sf", caption: "calhacks :: sf", photo: "/uploads/calhacks_group-bc254ff6.jpg" },
   { artwork: "color-me-mine", caption: "color me mine", photo: "/uploads/color_me_mine-cb36f579.jpg" },
   { artwork: "palace-of-fine-arts", caption: "palace of fine arts", photo: "/uploads/palace2-3032b520.jpg" },
-  { artwork: "on-the-bus", caption: "on the bus", photo: "/uploads/colorado_friends-86b3b37d.jpg", wide: true },
-  { artwork: "openai-workshop", caption: "openai workshop", photo: "/uploads/workshop_openai-f9208a43.jpg", wide: true },
+  { artwork: "on-the-bus", caption: "on the bus", photo: "/uploads/colorado_friends-86b3b37d.jpg" },
+  { artwork: "openai-workshop", caption: "openai workshop", photo: "/uploads/workshop_openai-f9208a43.jpg" },
 ]
 
 type AboutProps = {
@@ -214,8 +211,7 @@ export default function About({ goTo, setSettingsOpen, realistic = false }: Abou
             <BrailleImage
               key={entry.artwork}
               {...entry}
-              sizes={entry.wide ? WIDE_LORE_SIZES : LORE_SIZES}
-              artSizes={entry.wide ? WIDE_ART_SIZES : undefined}
+              sizes={LORE_SIZES}
               realistic={realistic}
             />
           ))}
