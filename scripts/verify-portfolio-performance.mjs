@@ -25,7 +25,7 @@ const availableProfiles = [
 const profiles = options.device ? availableProfiles.filter(profile => profile.name === options.device) : availableProfiles
 assert(profiles.length > 0, '--device must be desktop, tablet, or mobile')
 const portrait = '.about-hi .portrait .ascii-frame'
-const artworkLayer = ' :is(.braille-art, .default-img)'
+const artworkLayer = ' :is(.ascii-original, .braille-art, .default-img)'
 const photoLayer = ' :is(.braille-photo, .reveal)'
 const latencyLimits = {
   desktop: { homeLcp: 1_000, aboutHeading: 300, aboutPortrait: 1_000 },
@@ -378,7 +378,7 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   const braille = await portraitFrame.evaluate(frame => frame.classList.contains('braille-frame'))
   if (braille) {
     assert.equal(await portraitFrame.locator('.braille-photo').count(), 0, 'Portrait photo is deferred')
-    assert.equal(await page.locator('.lore-grid .braille-art').count(), 0, 'Offscreen Lore art stays deferred')
+    assert.equal(await page.locator('.lore-grid :is(.ascii-original, .braille-art)').count(), 0, 'Offscreen Lore art stays deferred')
   }
   if (!profile.hasTouch || braille) {
     if (profile.hasTouch) await press(portraitFrame, true)
@@ -406,7 +406,7 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   if (braille) {
     await waitForImageLayer(page, lore + artworkLayer, { inViewport: true })
     assert.equal(await firstFrame.locator('.braille-photo').count(), 0, 'Lore photo is deferred')
-    assert(await page.locator('.lore-grid .braille-art').count() > 0, 'Lore art mounts near the viewport')
+    assert(await page.locator('.lore-grid :is(.ascii-original, .braille-art)').count() > 0, 'Lore art mounts near the viewport')
   } else {
     assert.equal(await firstFrame.locator('pre').evaluate(element => Number(getComputedStyle(element).opacity)), 1)
   }
@@ -597,6 +597,11 @@ function verifyBudgets(current, baseline, profile) {
     check(sample.home.totals.image.requests === 0, 'Home loads no project images before interaction')
     check(sample.about.totals.image.requests <= 6, 'About initial navigation starts at most six image requests')
     check(sample.about.totals.image.bodyBytes <= 1024 * kb, 'About initial images transfer at most 1 MiB')
+    if (sample.about.images.some(image => image.path.startsWith('/ascii-art/'))) {
+      check(sample.about.images.length === 1 && /^\/ascii-art\/v1\/portrait-(384|640|768|1024)\.webp$/.test(sample.about.images[0].path),
+        'About only requests the responsive portrait illustration before interaction')
+      check(sample.about.totals.image.bodyBytes <= 192 * kb, 'Portrait illustration transfers at most 192 KiB')
+    }
     if (sample.about.images.some(image => image.path.startsWith('/braille/'))) {
       check(sample.about.images.length === 1 && sample.about.images[0].path === '/braille/v1/portrait.webp',
         'About only requests the Braille portrait before interaction')
