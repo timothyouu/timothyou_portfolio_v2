@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { ASCII_DATA } from '@/data/v2/ascii-data'
+import { useNearViewport } from './useNearViewport'
 
 type Props = {
   ascii?: string
@@ -18,32 +19,6 @@ type Props = {
   defaultUrl?: string
   imageSizes?: string
   defer?: boolean
-}
-
-const nearbyFrames = new Map<Element, () => void>()
-let viewportObserver: IntersectionObserver | undefined
-
-function observeNearby(frame: HTMLElement, show: () => void) {
-  if (typeof IntersectionObserver === 'undefined') {
-    show()
-    return
-  }
-
-  const observer = viewportObserver ??= new IntersectionObserver((entries, observer) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      nearbyFrames.get(entry.target)?.()
-      nearbyFrames.delete(entry.target)
-      observer.unobserve(entry.target)
-    }
-  }, { rootMargin: '300px' })
-  nearbyFrames.set(frame, show)
-  observer.observe(frame)
-
-  return () => {
-    nearbyFrames.delete(frame)
-    observer.unobserve(frame)
-  }
 }
 
 function getEasterTheme() {
@@ -67,25 +42,18 @@ export default function AsciiImage({
   imageSizes, defer = false, asciiOnPhotoError = false,
 }: Props) {
   const [easterTheme, setEasterTheme] = useState(getEasterTheme)
-  const [approached, setApproached] = useState(false)
   const [loadedAscii, setLoadedAscii] = useState<string>()
   const [failedDefaultUrl, setFailedDefaultUrl] = useState<string>()
   const [failedRevealUrl, setFailedRevealUrl] = useState<string>()
   const frameRef = useRef<HTMLDivElement>(null)
   const preRef = useRef<HTMLPreElement>(null)
-  const active = !defer || approached
+  const active = useNearViewport(frameRef, defer)
   const defaultPhotoFailed = asciiOnPhotoError && defaultUrl !== undefined && failedDefaultUrl === defaultUrl
   const revealPhotoFailed = asciiOnPhotoError && revealUrl !== undefined && failedRevealUrl === revealUrl
   const photoFailed = defaultPhotoFailed || revealPhotoFailed
   const showAscii = !asciiOnPhotoError || photoFailed
   const art = easterTheme === 'matcha' ? ASCII_DATA.matcha_cup : ascii ?? loadedAscii
   const displayAscii = showAscii ? art : undefined
-
-  useEffect(() => {
-    const frame = frameRef.current
-    if (active || !frame) return
-    return observeNearby(frame, () => setApproached(true))
-  }, [active])
 
   useEffect(() => {
     if (!active || !showAscii || !loadAscii) return
