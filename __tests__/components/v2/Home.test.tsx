@@ -49,3 +49,19 @@ test('both simulations appear together and Escape dismisses the preview', () => 
   expect(button).toHaveAttribute('aria-pressed', 'false')
   expect(screen.queryByRole('img', { name: 'Ledger Street mockup' })).not.toBeInTheDocument()
 })
+
+test('opening a project fetches its cover while preview media waits for an interaction', () => {
+  const button = openEncore()
+  expect(screen.getByAltText('Encore product mockup')).toBeInTheDocument()
+  expect(screen.queryByAltText('Through the glasses mockup')).not.toBeInTheDocument()
+
+  fireEvent.click(button)
+  const preview = screen.getByAltText('Through the glasses mockup')
+  expect(button).toHaveAttribute('data-preview', 'false')
+  fireEvent.error(preview)
+  expect(button).toHaveAttribute('data-preview', 'true')
+
+  fireEvent.click(button)
+  expect(button).toHaveAttribute('data-preview', 'false')
+  expect(screen.getByAltText('Through the glasses mockup')).toBe(preview)
+})

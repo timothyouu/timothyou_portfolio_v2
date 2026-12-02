@@ -41,6 +41,7 @@ export default function Home() {
         alt="Timothy Ou"
         width={500}
         height={500}
+        sizes="(max-width: 643px) 180px, (max-width: 1643px) 28vw, 460px"
         className="rounded-full border-[10px] border-[#0A081D] object-cover"
         style={{ width: 'clamp(180px, 28vw, 460px)', height: 'clamp(180px, 28vw, 460px)' }}
       />

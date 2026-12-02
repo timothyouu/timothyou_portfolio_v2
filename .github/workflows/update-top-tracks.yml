@@ -22,7 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # Keep commit history for the snapshot rebase.
+          sparse-checkout: |
+            scripts
+            data/v2
 
       - uses: actions/setup-python@v5
         with:

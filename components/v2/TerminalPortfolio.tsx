@@ -1,15 +1,21 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { lazy, Suspense, useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTweaks, type Tweaks } from './useTweaks'
 import Home from './Home'
 import About from './About'
-import Terminal, { type TerminalApi } from './Terminal'
-import SettingsPanel from './SettingsPanel'
+import type { TerminalApi } from './Terminal'
 import VersionToggle from './VersionToggle'
-import { handleCallback, fetchTopTracks } from '@/lib/v2/spotify'
 import { scrollToElement } from '@/lib/utils'
+
+const Terminal = lazy(() => import('./Terminal'))
+const SettingsPanel = lazy(() => import('./SettingsPanel'))
+
+type TerminalState = 'unopened' | 'open' | 'closed'
+type Navigation =
+  | { kind: 'scroll'; id: string | null }
+  | { kind: 'project'; title: string }
 
 const FONT_STACKS: Record<string, string> = {
   'JetBrains Mono': 'var(--font-jetbrains-mono), ui-monospace, Menlo, monospace',
@@ -46,6 +52,7 @@ export default function TerminalPortfolio() {
 
   const [version, setVersion] = useState<'v1' | 'v2'>('v2')
   const [page, setPage] = useState<string>('home')
+  const [navigation, setNavigation] = useState<Navigation | null>(null)
 
   // Read persisted version + URL hash after mount (avoids SSR hydration mismatch)
   useEffect(() => {
@@ -61,7 +68,7 @@ export default function TerminalPortfolio() {
     }
   }, [])
 
-  const [termOpen, setTermOpen] = useState(false)
+  const [terminalState, setTerminalState] = useState<TerminalState>('unopened')
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   // Navigate to v1 when version switches
@@ -75,10 +82,7 @@ export default function TerminalPortfolio() {
     goTo: (p) => setPage(p === 'about' ? 'about' : 'home'),
     navigate: (p, id) => {
       setPage(p === 'about' ? 'about' : 'home')
-      setTimeout(() => {
-        if (id) { scrollToElement(id); return }
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }, 90)
+      setNavigation({ kind: 'scroll', id })
     },
     setTheme: (th) => setTweak('theme', th === 'dark' ? 'dark' : 'light'),
     setVersion: (v) => setVersion(v === 'v1' ? 'v1' : 'v2'),
@@ -86,13 +90,24 @@ export default function TerminalPortfolio() {
     getState: () => ({ page, theme: t.theme, version, font: t.font, asciiSize: t.asciiSize, hoverReveal: t.hoverReveal }),
     openProject: (title) => {
       setPage('home')
-      setTimeout(() => window.dispatchEvent(new CustomEvent('portfolio:open-project', { detail: { title } })), 60)
+      setNavigation({ kind: 'project', title })
     },
-    scrollTo: (id) => {
-      setTimeout(() => scrollToElement(id), 60)
-    },
-    close: () => setTermOpen(false),
+    scrollTo: (id) => setNavigation({ kind: 'scroll', id }),
+    close: () => setTerminalState('closed'),
   }), [page, version, t.theme, t.font, t.asciiSize, t.hoverReveal, setTweak])
+
+  // Run after React commits the destination so a slow render cannot miss a timer.
+  useEffect(() => {
+    if (!navigation) return
+
+    if (navigation.kind === 'project') {
+      window.dispatchEvent(new CustomEvent('portfolio:open-project', { detail: { title: navigation.title } }))
+    } else if (navigation.id) {
+      scrollToElement(navigation.id)
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [navigation])
 
   // Handle Spotify OAuth callback (?code=... in URL)
   useEffect(() => {
@@ -112,8 +127,11 @@ export default function TerminalPortfolio() {
 
     if (code) {
       setPage('about')
-      handleCallback(code, state)
-        .then(() => fetchTopTracks(true))
+      import('@/lib/v2/spotify')
+        .then(async ({ handleCallback, fetchTopTracks }) => {
+          await handleCallback(code, state)
+          await fetchTopTracks(true)
+        })
         .then(() => window.dispatchEvent(new CustomEvent('spotify:connected')))
         .catch((err: unknown) => {
           const message = err instanceof Error ? err.message : 'Unknown error'
@@ -129,10 +147,10 @@ export default function TerminalPortfolio() {
       const tag = (e.target && (e.target as HTMLElement).tagName) || ''
       const typing = tag === 'INPUT' || tag === 'TEXTAREA'
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault(); setTermOpen((o) => !o); return
+        e.preventDefault(); setTerminalState((current) => current === 'open' ? 'closed' : 'open'); return
       }
       if (e.key === '`' && !typing) {
-        e.preventDefault(); setTermOpen((o) => !o)
+        e.preventDefault(); setTerminalState((current) => current === 'open' ? 'closed' : 'open')
       }
     }
     window.addEventListener('keydown', onKey)
@@ -156,15 +174,23 @@ export default function TerminalPortfolio() {
       <VersionToggle version={version} setVersion={setVersion} />
       {version !== 'v1' && (
         <div className="bottom-buttons">
-          <button className="term-launch" onClick={() => setTermOpen(true)} title="open terminal" aria-label="Open terminal">
+          <button className="term-launch" onClick={() => setTerminalState('open')} title="open terminal" aria-label="Open terminal">
             <span className="glyph">&gt;_</span>
             <span>terminal</span>
             <span className="kbd">⌘K</span>
           </button>
         </div>
       )}
-      {settingsOpen && <SettingsPanel t={t} setTweak={setTweak} onClose={() => setSettingsOpen(false)} />}
-      <Terminal open={termOpen} onClose={() => setTermOpen(false)} api={api} />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsPanel t={t} setTweak={setTweak} onClose={() => setSettingsOpen(false)} />
+        </Suspense>
+      )}
+      {terminalState !== 'unopened' && (
+        <Suspense fallback={null}>
+          <Terminal open={terminalState === 'open'} onClose={() => setTerminalState('closed')} api={api} />
+        </Suspense>
+      )}
     </>
   )
 }

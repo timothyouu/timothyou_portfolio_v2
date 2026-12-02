@@ -1,12 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef, Fragment, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useState, useEffect, useRef, Fragment, type ReactNode } from 'react'
 import { LINKS } from '@/data/v2/config'
 import { HOME_PROJECTS } from '@/data/v2/projects'
-import Tetris from './Tetris'
-import EtchSketch from './EtchSketch'
-import SnakeGame from './SnakeGame'
-import DinoGame from './DinoGame'
 import Changelog from './Changelog'
 
 export type TerminalApi = {
@@ -21,6 +17,10 @@ export type TerminalApi = {
   close: () => void
 }
 
+const Tetris = lazy(() => import('./Tetris'))
+const EtchSketch = lazy(() => import('./EtchSketch'))
+const SnakeGame = lazy(() => import('./SnakeGame'))
+const DinoGame = lazy(() => import('./DinoGame'))
 const games = { snake: SnakeGame, tetris: Tetris, etch: EtchSketch }
 type GameName = keyof typeof games
 
@@ -395,7 +395,7 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
       if ((args[0] || '').toLowerCase() !== 'network') return ctx.err('usage: disc network');
       ctx.err('✕ network connection lost.');
       ctx.out('no internet — but here is something to do:');
-      ctx.node(<DinoGame />);
+      ctx.node(<Suspense fallback={<div role="status">Loading game…</div>}><DinoGame /></Suspense>);
     } },
     disconnect: { hidden: true, desc: 'alias for disc network', usage: 'network', args: ['network'], run: (args: string[], ctx: CommandContext) => cmds.disc.run(args, ctx) },
     rm: { hidden: true, desc: 'delete something', run: (a: string[], ctx: CommandContext) => ctx.err('absolutely not.') },
@@ -428,11 +428,11 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
   const dragOffset = useRef<{ active: boolean; dx: number; dy: number }>({ active: false, dx: 0, dy: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const cmds = useRef<Record<string, Command> | null>(null);
-  if (!cmds.current) cmds.current = buildCommands(api, () => navPath, setNavPath);
-  useEffect(() => { cmds.current = buildCommands(api, () => navPath, setNavPath); });
-
-  const commandNames = Object.keys(cmds.current).filter((n) => !cmds.current![n].hidden);
+  const commands = useMemo(() => buildCommands(api, () => navPath, setNavPath), [api, navPath]);
+  const commandNames = useMemo(
+    () => Object.keys(commands).filter((name) => !commands[name].hidden),
+    [commands],
+  );
 
   // Drag handlers
   useEffect(() => {
@@ -509,7 +509,7 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
       if (match) return { full: match, suffix: match.slice(tok.length), isCmd: true };
       return null;
     }
-    const cmd = cmds.current![tokens[0].toLowerCase()];
+    const cmd = commands[tokens[0].toLowerCase()];
     if (!cmd || !cmd.args) return null;
     const opts = typeof cmd.args === 'function' ? cmd.args() : cmd.args;
     const argTok = trailingSpace ? '' : (tokens[1] || '');
@@ -522,7 +522,7 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
   const acceptCompletion = () => {
     if (!completion) return;
     let next = completion.full;
-    const cmd = cmds.current![next.split(/\s+/)[0]];
+    const cmd = commands[next.split(/\s+/)[0]];
     if (completion.isCmd && cmd && cmd.args) next += ' ';
     setInput(next);
   };
@@ -550,7 +550,7 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
       setHistIdx(-1);
       const tokens = raw.split(/\s+/);
       const name = tokens[0].toLowerCase();
-      const cmd = cmds.current![name];
+      const cmd = commands[name];
       const ctx = ctxFor();
       if (cmd) {
         try { cmd.run(tokens.slice(1), ctx); }
@@ -627,7 +627,11 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
           onClick={onClose}
         >✕</button>
       </div>
-      {ActiveGame ? <ActiveGame onExit={() => setGame(null)} /> : <>
+      {ActiveGame ? (
+        <Suspense fallback={<div className="term-body" role="status">Loading game…</div>}>
+          <ActiveGame onExit={() => setGame(null)} />
+        </Suspense>
+      ) : <>
         <div className="term-body" ref={bodyRef} onMouseDown={(e) => { e.preventDefault(); focusEnd(); }}>
           {lines.map((l, i) => {
             if (l.kind === 'node') return <div key={i}>{l.node}</div>;

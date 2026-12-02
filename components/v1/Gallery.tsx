@@ -5,6 +5,12 @@ import Image from 'next/image'
 import type { Photo } from '@/data/photos'
 import type { Project } from '@/data/projects'
 
+// Match the image slot after each gallery's card padding, gutters and controls.
+const gallerySizes = {
+  photos: '(max-width: 480px) calc(100vw - 192px), (max-width: 768px) calc(100vw - 248px), (max-width: 1050px) max(200px, calc(100vw - 588px)), max(176px, calc(min(100vw, 2000px) - 928px))',
+  projects: '(max-width: 480px) calc(100vw - 224px), (max-width: 1050px) calc(100vw - 248px), calc(min(100vw, 1800px) - 388px)',
+}
+
 type GalleryProps =
   | { variant: 'photos'; items: Photo[] }
   | { variant: 'projects'; items: Project[] }
@@ -43,6 +49,7 @@ export default function Gallery(props: GalleryProps) {
             src={current.path}
             alt={'location' in current ? current.location : current.project}
             fill
+            sizes={gallerySizes[props.variant]}
             className="object-cover"
           />
         </div>
