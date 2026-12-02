@@ -8,6 +8,7 @@ TOP_TRACKS_SNAPSHOT_PATH optionally saves a dated snapshot after upload.
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -23,13 +24,34 @@ PERIOD = "7day"
 LIMIT = 5
 OUTPUT_PATH = "music/top-tracks.json"
 CACHE_CONTROL_MAX_AGE = 300
+FEED_RETRY_DELAYS = (2, 4)
+
+
+def request_feed(url: str) -> bytes:
+    response = requests.get(url, params={"period": PERIOD}, timeout=30)
+    response.raise_for_status()
+    return response.content
 
 
 def fetch_tracks(user: str) -> list[dict[str, str]]:
     url = f"{FEED_URL}/{quote(user, safe='')}/toptracks"
-    response = requests.get(url, params={"period": PERIOD}, timeout=30)
-    response.raise_for_status()
-    return rank_tracks(response.content, user)
+    for delay in FEED_RETRY_DELAYS:
+        try:
+            content = request_feed(url)
+        except requests.Timeout:
+            reason = "request timed out"
+        except requests.HTTPError as error:
+            status = error.response.status_code if error.response is not None else 0
+            if status != 429 and not 500 <= status < 600:
+                raise
+            reason = f"HTTP {status}"
+        else:
+            return rank_tracks(content, user)
+
+        print(f"WARNING: Last.fm feed {reason}; retrying in {delay}s.", file=sys.stderr)
+        time.sleep(delay)
+
+    return rank_tracks(request_feed(url), user)
 
 
 def rank_tracks(xml: bytes, user: str) -> list[dict[str, str]]:

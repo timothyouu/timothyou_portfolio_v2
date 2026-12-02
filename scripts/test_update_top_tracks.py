@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import update_top_tracks as updater
 
@@ -95,14 +95,54 @@ class RefreshTests(unittest.TestCase):
                 self.assertEqual(updater.main(), 1)
                 self.put.assert_not_called()
 
-    def test_http_error_never_uploads_or_logs_response_body(self) -> None:
+    def test_feed_retries_timeout_and_rate_limit_before_publishing(self) -> None:
+        rate_limit = updater.requests.Response()
+        rate_limit.status_code = 429
+        self.get.side_effect = [
+            updater.requests.Timeout("sensitive"),
+            rate_limit,
+            self.get.return_value,
+        ]
+        with (
+            patch.object(updater.time, "sleep") as sleep,
+            patch("sys.stderr", new_callable=io.StringIO) as stderr,
+        ):
+            self.assertEqual(updater.main(), 0)
+            self.assertEqual(sleep.call_args_list, [call(2), call(4)])
+            self.assertIn("request timed out", stderr.getvalue())
+            self.assertIn("HTTP 429", stderr.getvalue())
+            self.assertNotIn("sensitive", stderr.getvalue())
+        self.assertEqual(self.get.call_count, 3)
+        self.put.assert_called_once()
+
+    def test_exhausted_feed_retries_preserve_blob_and_snapshot(self) -> None:
         response = updater.requests.Response()
         response.status_code = 503
         self.get.side_effect = updater.requests.HTTPError("sensitive", response=response)
-        with patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            self.assertEqual(updater.run(), 1)
-            self.assertIn("Last.fm feed request failed (HTTP 503)", stderr.getvalue())
-            self.assertNotIn("sensitive", stderr.getvalue())
+        with TemporaryDirectory() as directory:
+            snapshot = Path(directory) / "snapshot.json"
+            snapshot.write_text("previous snapshot", encoding="utf-8")
+            with (
+                patch.dict("os.environ", {"TOP_TRACKS_SNAPSHOT_PATH": str(snapshot)}),
+                patch.object(updater.time, "sleep") as sleep,
+                patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            ):
+                self.assertEqual(updater.run(), 1)
+                self.assertEqual(sleep.call_args_list, [call(2), call(4)])
+                self.assertIn("Last.fm feed request failed (HTTP 503)", stderr.getvalue())
+                self.assertNotIn("sensitive", stderr.getvalue())
+            self.assertEqual(snapshot.read_text(encoding="utf-8"), "previous snapshot")
+        self.assertEqual(self.get.call_count, 3)
+        self.put.assert_not_called()
+
+    def test_permanent_http_error_is_not_retried(self) -> None:
+        response = updater.requests.Response()
+        response.status_code = 403
+        self.get.return_value = response
+        with patch.object(updater.time, "sleep") as sleep:
+            self.assertEqual(updater.main(), 1)
+        sleep.assert_not_called()
+        self.get.assert_called_once()
         self.put.assert_not_called()
 
     def test_unexpected_error_is_redacted(self) -> None:
