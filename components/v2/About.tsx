@@ -14,6 +14,7 @@ const FALLBACK_TOP_TRACKS = topTracksData as Track[]
 const PORTRAIT_SIZES = '(max-width: 384px) calc(100vw - 44px), 340px'
 const LORE_SIZES = '(max-width: 760px) calc(50vw - 28px), (max-width: 1000px) calc((100vw - 104px) / 3), (max-width: 1100px) calc(20vw - 26px), 194px'
 const WIDE_LORE_SIZES = '(max-width: 760px) calc(100vw - 44px), (max-width: 1000px) calc((200vw - 172px) / 3), (max-width: 1100px) calc(40vw - 40px), 400px'
+const WIDE_ART_SIZES = '(max-width: 760px) calc(75vw - 33px), (max-width: 1000px) calc(50vw - 43px), (max-width: 1100px) calc(30vw - 30px), 300px'
 
 function TopTracks() {
   const [topTracks, setTopTracks] = useState<Track[]>(FALLBACK_TOP_TRACKS)
@@ -214,6 +215,7 @@ export default function About({ goTo, setSettingsOpen, realistic = false }: Abou
               key={entry.artwork}
               {...entry}
               sizes={entry.wide ? WIDE_LORE_SIZES : LORE_SIZES}
+              artSizes={entry.wide ? WIDE_ART_SIZES : undefined}
               realistic={realistic}
             />
           ))}

@@ -532,7 +532,7 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
 .about-hi .bio p.muted { color: var(--fg-muted); }
 .about-hi .portrait { width: 100%; max-width: 340px; min-width: 0; }
 .about-hi .portrait .ascii-frame { width: 100%; aspect-ratio: 1; }
-/* Braille and original photo share the same reserved frame. */
+/* Illustration, Braille fallback, and photo share the same reserved frame. */
 .braille-frame {
   display: block;
   width: 100%;
@@ -542,12 +542,12 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
 }
 .braille-frame .caption { color: var(--fg-muted); }
 .braille-frame:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.braille-frame .braille-art,
-.braille-frame .braille-photo { transition: opacity .18s ease; }
-.braille-frame .braille-art { object-fit: contain; background: #fff; }
-body.dark .braille-frame .braille-art { filter: invert(1); }
+.braille-frame :is(.ascii-original, .braille-art, .braille-photo) { transition: opacity .18s ease; }
+.braille-frame .ascii-original { position: absolute; inset: 0; width: 100%; height: 100%; }
+.braille-frame :is(.ascii-original, .braille-art) { object-fit: contain; background: #fff; }
+body.dark .braille-frame :is(.ascii-original, .braille-art) { filter: invert(1); }
 .braille-frame .braille-photo { object-fit: cover; opacity: 0; }
-.braille-frame[data-photo-visible=true] .braille-art { opacity: 0; }
+.braille-frame[data-photo-visible=true] :is(.ascii-original, .braille-art) { opacity: 0; }
 .braille-frame[data-photo-visible=true] .braille-photo { opacity: 1; }
 .braille-unavailable {
   position: absolute;
@@ -558,8 +558,7 @@ body.dark .braille-frame .braille-art { filter: invert(1); }
   font-size: 12px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .braille-frame .braille-art,
-  .braille-frame .braille-photo { transition: none; }
+  .braille-frame :is(.ascii-original, .braille-art, .braille-photo) { transition: none; }
 }
 
 /* Experience timeline */
@@ -637,7 +636,7 @@ body.dark .braille-frame .braille-art { filter: invert(1); }
   transition: transform .25s ease;
   z-index: 0;
 }
-.lore-grid .ascii-frame.wide { grid-column: span 2; aspect-ratio: 3 / 1; }
+.lore-grid .ascii-frame.wide { grid-column: span 2; aspect-ratio: 2 / 1; }
 .lore-grid .ascii-frame pre {
   position: absolute;
   top: 0;
