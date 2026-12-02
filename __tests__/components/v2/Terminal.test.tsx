@@ -80,13 +80,15 @@ test('terminal autocompletes current project slugs and runs them with Enter', ()
   expect(api.openProject).toHaveBeenCalledWith("Ender's Bench")
   expect(screen.getByText("opening Ender's Bench")).toBeInTheDocument()
 })
-test('snake accepts both control schemes, scores, restarts and returns focus to the shell', () => {
+test('snake accepts both control schemes, scores, restarts and returns focus to the shell', async () => {
   jest.useFakeTimers()
   try {
     render(<Terminal open onClose={jest.fn()} api={setup().api} />)
     const input = screen.getByRole('textbox')
-    fireEvent.change(input, { target: { value: 'snake' } })
-    fireEvent.keyDown(input, { key: 'Enter' })
+    await act(async () => {
+      fireEvent.change(input, { target: { value: 'snake' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+    })
     const game = screen.getByLabelText('Snake game')
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(game).toHaveFocus()
@@ -110,18 +112,20 @@ test('snake accepts both control schemes, scores, restarts and returns focus to 
   }
 })
 
-function launchGame(command: string) {
+async function launchGame(command: string): Promise<void> {
   render(<Terminal open onClose={jest.fn()} api={setup().api} />)
   const prompt = screen.getByRole('textbox')
-  fireEvent.change(prompt, { target: { value: command } })
-  fireEvent.keyDown(prompt, { key: 'Enter' })
+  await act(async () => {
+    fireEvent.change(prompt, { target: { value: command } })
+    fireEvent.keyDown(prompt, { key: 'Enter' })
+  })
 }
 
-test('tetris speeds up after ten cleared lines and exits to the prompt', () => {
+test('tetris speeds up after ten cleared lines and exits to the prompt', async () => {
   jest.useFakeTimers()
   const random = jest.spyOn(Math, 'random').mockReturnValue(1.5 / 7)
   try {
-    launchGame('tetris')
+    await launchGame('tetris')
     const game = screen.getByLabelText('Tetris game')
     expect(game).toHaveFocus()
     const top = () => game.querySelector('[aria-label="Tetris playfield"] rect')?.getAttribute('y')
@@ -148,8 +152,8 @@ test('tetris speeds up after ten cleared lines and exits to the prompt', () => {
   }
 })
 
-test('etch draws a continuous keyboard stroke and clears it', () => {
-  launchGame('etch')
+test('etch draws a continuous keyboard stroke and clears it', async () => {
+  await launchGame('etch')
   const game = screen.getByLabelText('Etch Sketch')
   fireEvent.keyDown(game, { key: 'w' })
   fireEvent.keyDown(game, { key: 'ArrowRight' })
@@ -160,10 +164,10 @@ test('etch draws a continuous keyboard stroke and clears it', () => {
   expect(screen.getByRole('textbox')).toHaveFocus()
 })
 
-test('tetris holds once per lock, swaps back and remembers its own high score', () => {
+test('tetris holds once per lock, swaps back and remembers its own high score', async () => {
   const random = jest.spyOn(Math, 'random').mockReturnValue(0)
   try {
-    launchGame('tetris')
+    await launchGame('tetris')
     const game = screen.getByLabelText('Tetris game')
     random.mockReturnValue(0.2)
     fireEvent.keyDown(game, { key: 'c' })

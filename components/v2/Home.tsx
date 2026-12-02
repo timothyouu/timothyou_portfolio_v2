@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Image from 'next/image'
 import { HOME_PROJECTS, type HomeProject } from '@/data/v2/projects'
 import { LINKS } from '@/data/v2/config'
 import { CURRENT_VERSION } from '@/data/v2/changelog'
@@ -10,37 +11,76 @@ import Footer from './Footer'
 import { scrollToElement } from '@/lib/utils'
 
 const PAGE_SIZE = 5;
+const PROJECT_IMAGE_SIZES = '(max-width: 560px) calc(100vw - 88px), 480px';
+const HALF_PREVIEW_SIZES = '(max-width: 560px) calc(50vw - 56px), 228px';
 
-function ProjectImage({ project }: { project: HomeProject }) {
+function ProjectImage({ project, image }: { project: HomeProject; image: string }) {
   const [preview, setPreview] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [previewsRequested, setPreviewsRequested] = useState(false);
+  const [loadedPreviews, setLoadedPreviews] = useState<string[]>([]);
   const visible = preview || hovered;
+  const previewsReady = loadedPreviews.length === project.previews?.length;
+  const markPreviewLoaded = (src: string) => {
+    setLoadedPreviews((loaded) => loaded.includes(src) ? loaded : [...loaded, src]);
+  };
 
-  if (!project.previews?.length) {
-    return <img src={project.image!} alt={project.title} className="project-screenshot" onClick={(e) => e.stopPropagation()} />;
+  const previews = project.previews;
+  if (!previews?.length) {
+    return (
+      <Image
+        src={image}
+        alt={project.title}
+        width={1600}
+        height={900}
+        sizes={PROJECT_IMAGE_SIZES}
+        className="project-screenshot"
+        onClick={(e) => e.stopPropagation()}
+      />
+    );
   }
 
   return (
     <button
       type="button"
       className="project-image-preview"
-      aria-label={`${project.title}: toggle ${project.previews.map((item) => item.label).join(' and ')} preview`}
+      aria-label={`${project.title}: toggle ${previews.map((item) => item.label).join(' and ')} preview`}
       aria-pressed={visible}
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(true); }}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') {
+          setPreviewsRequested(true);
+          setHovered(true);
+        }
+      }}
       onPointerLeave={() => setHovered(false)}
-      onClick={(e) => { e.stopPropagation(); setPreview(!preview); }}
+      onClick={(event) => {
+        event.stopPropagation();
+        setPreviewsRequested(true);
+        setPreview((pinned) => !pinned);
+      }}
       onKeyDown={(e) => { if (e.key === 'Escape') { setPreview(false); setHovered(false); } }}
-      data-preview={visible}
+      data-preview={visible && previewsReady}
     >
-      <img src={project.image!} alt={project.label} className="project-preview-cover" />
-      <span className={`project-preview-images ${project.previews.length > 1 ? 'multiple' : ''}`} aria-hidden={!visible}>
-        {project.previews.map((item) => (
-          <span className="project-preview-item" key={item.src}>
-            <img src={item.src} alt={`${item.label} mockup`} />
-            <span className="project-preview-caption">{item.label}</span>
-          </span>
-        ))}
-      </span>
+      <Image src={image} alt={project.label} width={1600} height={900} sizes={PROJECT_IMAGE_SIZES} className="project-preview-cover" />
+      {previewsRequested && (
+        <span className={`project-preview-images ${previews.length > 1 ? 'multiple' : ''}`} aria-hidden={!visible}>
+          {previews.map((item) => (
+            <span className="project-preview-item" key={item.src}>
+              <Image
+                src={item.src}
+                alt={`${item.label} mockup`}
+                width={1600}
+                height={900}
+                sizes={previews.length > 1 ? HALF_PREVIEW_SIZES : PROJECT_IMAGE_SIZES}
+                loading="eager"
+                onLoad={() => markPreviewLoaded(item.src)}
+                onError={() => markPreviewLoaded(item.src)}
+              />
+              <span className="project-preview-caption">{item.label}</span>
+            </span>
+          ))}
+        </span>
+      )}
       <span className="project-preview-hint">{preview ? 'Tap to unpin preview' : visible ? 'Tap to keep preview' : 'Hover or tap to preview'}</span>
     </button>
   );
@@ -67,7 +107,7 @@ export default function Home({ goTo, setSettingsOpen }: { goTo: (p: string) => v
       if (idx >= 0) {
         setPage(Math.floor(idx / PAGE_SIZE));
         setOpen(idx % PAGE_SIZE);
-        setTimeout(() => scrollToElement('projects'), 40);
+        scrollToElement('projects');
       }
     };
     window.addEventListener('portfolio:open-project', onOpen);
@@ -139,7 +179,7 @@ export default function Home({ goTo, setSettingsOpen }: { goTo: (p: string) => v
               {open === i &&
             <div className="project-detail">
                   {p.image ? (
-                    <ProjectImage project={p} />
+                    <ProjectImage project={p} image={p.image} />
                   ) : p.image === null ? (
                     <div className="project-coming-soon">coming soon</div>
                   ) : (

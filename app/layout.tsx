@@ -4,9 +4,9 @@ import './v2.css'
 import { Analytics } from '@vercel/analytics/next'
 
 const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono' })
-const ibmPlex = IBM_Plex_Mono({ weight: ['300', '400', '500', '600', '700'], subsets: ['latin'], variable: '--font-ibm-plex-mono' })
-const fira = Fira_Code({ subsets: ['latin'], variable: '--font-fira-code' })
-const space = Space_Mono({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-space-mono' })
+const ibmPlex = IBM_Plex_Mono({ preload: false, weight: ['300', '400', '500', '600', '700'], subsets: ['latin'], variable: '--font-ibm-plex-mono' })
+const fira = Fira_Code({ preload: false, subsets: ['latin'], variable: '--font-fira-code' })
+const space = Space_Mono({ preload: false, weight: ['400', '700'], subsets: ['latin'], variable: '--font-space-mono' })
 
 export const metadata: Metadata = {
   title: 'Timothy Ou — Portfolio',
