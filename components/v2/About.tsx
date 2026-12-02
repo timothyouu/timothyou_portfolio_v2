@@ -45,28 +45,29 @@ type LorePhoto = {
   caption: string
   photo: string
   photoPosition?: string
+  photoBased?: boolean
 }
 
 const lorePhotos: LorePhoto[] = [
   { artwork: "seattle-skyline", caption: "seattle skyline", photo: "/uploads/space_needle2-ebececc4.jpg", photoPosition: "center 15%" },
-  { artwork: "taco-trip", caption: "taco trip", photo: "/uploads/IMG_9129-2314c628.jpg" },
+  { artwork: "taco-trip", caption: "taco trip", photo: "/uploads/IMG_9129-2314c628.jpg", photoBased: true },
   { artwork: "teamlab-balls", caption: "teamlabs balls", photo: "/uploads/balls-e2e8a6fe.jpg" },
-  { artwork: "heytea-run", caption: "heytea run", photo: "/uploads/IMG_9035-2ce0c16b.jpg" },
-  { artwork: "la-hacks", caption: "lahacks", photo: "/uploads/IMG_8830-8458d277.JPG" },
-  { artwork: "heytea-selfie", caption: "heytea selfie", photo: "/uploads/heytea_gang-b66fcda1.jpg" },
-  { artwork: "diamondhacks", caption: "diamondhacks", photo: "/uploads/diamondhacks-ea5635d3.jpg" },
-  { artwork: "photomatica", caption: "photomatica", photo: "/uploads/photomatic-c91e334f.jpg" },
+  { artwork: "heytea-run", caption: "heytea run", photo: "/uploads/IMG_9035-2ce0c16b.jpg", photoBased: true },
+  { artwork: "la-hacks", caption: "lahacks", photo: "/uploads/IMG_8830-8458d277.JPG", photoBased: true },
+  { artwork: "heytea-selfie", caption: "heytea selfie", photo: "/uploads/heytea_gang-b66fcda1.jpg", photoBased: true },
+  { artwork: "diamondhacks", caption: "diamondhacks", photo: "/uploads/diamondhacks-ea5635d3.jpg", photoBased: true },
+  { artwork: "photomatica", caption: "photomatica", photo: "/uploads/photomatic-c91e334f.jpg", photoBased: true },
   { artwork: "uw-cherry-blossoms", caption: "uw cherry blossoms", photo: "/uploads/uw_cherry_blossom2-39d93bd4.jpg" },
   { artwork: "field-of-light", caption: "field of light", photo: "/uploads/light_field-8d968858.jpg" },
-  { artwork: "figma-boba", caption: "figma boba", photo: "/uploads/figma_boba-d79270c6.jpg" },
-  { artwork: "devfest-la", caption: "devfest la", photo: "/uploads/google_devfest-850e6b52.jpg" },
+  { artwork: "figma-boba", caption: "figma boba", photo: "/uploads/figma_boba-d79270c6.jpg", photoBased: true },
+  { artwork: "devfest-la", caption: "devfest la", photo: "/uploads/google_devfest-850e6b52.jpg", photoBased: true },
   { artwork: "lone-cypress", caption: "lone cypress", photo: "/uploads/lone_cypress-2054df0d.JPEG" },
   { artwork: "snoqualmie-falls", caption: "snoqualmie falls", photo: "/uploads/snoqualmie_falls-24f9860d.jpg" },
-  { artwork: "calhacks-sf", caption: "calhacks :: sf", photo: "/uploads/calhacks_group-bc254ff6.jpg" },
-  { artwork: "color-me-mine", caption: "color me mine", photo: "/uploads/color_me_mine-cb36f579.jpg" },
+  { artwork: "calhacks-sf", caption: "calhacks :: sf", photo: "/uploads/calhacks_group-bc254ff6.jpg", photoBased: true },
+  { artwork: "color-me-mine", caption: "color me mine", photo: "/uploads/color_me_mine-cb36f579.jpg", photoBased: true },
   { artwork: "palace-of-fine-arts", caption: "palace of fine arts", photo: "/uploads/palace2-3032b520.jpg" },
-  { artwork: "on-the-bus", caption: "on the bus", photo: "/uploads/colorado_friends-86b3b37d.jpg" },
-  { artwork: "openai-workshop", caption: "openai workshop", photo: "/uploads/workshop_openai-f9208a43.jpg" },
+  { artwork: "on-the-bus", caption: "on the bus", photo: "/uploads/colorado_friends-86b3b37d.jpg", photoBased: true },
+  { artwork: "openai-workshop", caption: "openai workshop", photo: "/uploads/workshop_openai-f9208a43.jpg", photoBased: true },
 ]
 
 type AboutProps = {
@@ -99,6 +100,7 @@ export default function About({ goTo, setSettingsOpen, realistic = false }: Abou
         <div className="portrait">
           <BrailleImage
             artwork="portrait"
+            photoBased
             caption="me"
             photo="/uploads/timothy_ou_pfp_sqr.jpg"
             sizes={PORTRAIT_SIZES}

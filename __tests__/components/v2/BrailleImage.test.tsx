@@ -15,13 +15,14 @@ const props = {
   photo: '/uploads/portrait.jpg',
   sizes: '340px',
   eager: true,
+  photoBased: true,
 }
 
 it('defers the original until toggled and retains the artwork while the photo loads', () => {
   const { container } = render(<BrailleImage {...props} realistic={false} />)
   const button = screen.getByRole('button', { name: 'Toggle portrait photo' })
   const illustration = container.querySelector('.ascii-original')
-  expect(illustration).toHaveAttribute('src', '/ascii-art/v2/portrait-384.webp')
+  expect(illustration).toHaveAttribute('src', '/ascii-art/v3/portrait-384.webp')
   expect(illustration).toHaveAttribute('srcset', expect.stringContaining('portrait-1024.webp 1024w'))
   expect(container.querySelector('.braille-art')).not.toBeInTheDocument()
   expect(container.querySelector('.braille-photo')).not.toBeInTheDocument()
