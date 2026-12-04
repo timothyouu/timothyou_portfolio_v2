@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.1",
   "scripts": {
+    "test:vercel": "node --test scripts/test-vercel-ignore.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

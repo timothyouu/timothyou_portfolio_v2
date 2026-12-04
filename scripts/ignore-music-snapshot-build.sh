@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+# Skip scratch-branch builds, but keep PR previews and non-GitHub previews eligible.
+if [[ "${VERCEL_ENV:-}" == preview && "${VERCEL_GIT_PROVIDER:-}" == github && -z "${VERCEL_GIT_PULL_REQUEST_ID:-}" ]]; then
+  echo "Skipping a GitHub preview without an open pull request."
+  exit 0
+fi
+
 previous_sha="${VERCEL_GIT_PREVIOUS_SHA:-}"
 if [[ ! "$previous_sha" =~ ^[[:xdigit:]]{40}$ ]] || [[ "$previous_sha" == "$(git rev-parse HEAD)" ]]; then
   exit 1
