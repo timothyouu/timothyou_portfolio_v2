@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "tracks": [
-    {
-      "name": "Stop the Wedding!",
-      "artist": "Ashe"
-    },
-    {
-      "name": "Sunsetz",
-      "artist": "Cigarettes After Sex"
-    },
     {
       "name": "Sweet",
       "artist": "Cigarettes After Sex"
     },
     {
-      "name": "Bags",
-      "artist": "Clairo"
+      "name": "cigarette smoke",
+      "artist": "Olivia Rodrigo"
     },
     {
-      "name": "Cinnamon Girl",
-      "artist": "Lana Del Rey"
+      "name": "maggots for brains",
+      "artist": "Olivia Rodrigo"
+    },
+    {
+      "name": "Stop the Wedding!",
+      "artist": "Ashe"
+    },
+    {
+      "name": "TV",
+      "artist": "Billie Eilish"
     }
   ]
 }
