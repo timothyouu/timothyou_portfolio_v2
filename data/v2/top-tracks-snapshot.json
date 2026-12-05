@@ -1,9 +1,13 @@
 {
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "tracks": [
     {
-      "name": "Sweet",
-      "artist": "Cigarettes After Sex"
+      "name": "the cure",
+      "artist": "Olivia Rodrigo"
+    },
+    {
+      "name": "Bags",
+      "artist": "Clairo"
     },
     {
       "name": "cigarette smoke",
@@ -16,10 +20,6 @@
     {
       "name": "Stop the Wedding!",
       "artist": "Ashe"
-    },
-    {
-      "name": "TV",
-      "artist": "Billie Eilish"
     }
   ]
 }
