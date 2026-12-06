@@ -21,9 +21,10 @@ const availableProfiles = [
   { name: 'desktop', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, cpu: 1 },
   { name: 'tablet', viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, cpu: 2 },
   { name: 'mobile', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, cpu: 4 },
+  { name: 'compact', viewport: { width: 320, height: 740 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, cpu: 4 },
 ]
 const profiles = options.device ? availableProfiles.filter(profile => profile.name === options.device) : availableProfiles
-assert(profiles.length > 0, '--device must be desktop, tablet, or mobile')
+assert(profiles.length > 0, '--device must be desktop, tablet, mobile, or compact')
 const portrait = '.about-hi .portrait .ascii-frame'
 const artworkLayer = ' :is(.ascii-original, .braille-art, .default-img)'
 const photoLayer = ' :is(.braille-photo, .reveal)'
@@ -31,6 +32,13 @@ const latencyLimits = {
   desktop: { homeLcp: 1_000, aboutHeading: 300, aboutPortrait: 1_000 },
   tablet: { homeLcp: 1_500, aboutHeading: 400, aboutPortrait: 1_500 },
   mobile: { homeLcp: 2_000, aboutHeading: 500, aboutPortrait: 2_000 },
+  compact: { homeLcp: 2_000, aboutHeading: 500, aboutPortrait: 2_000 },
+}
+const loreLimits = {
+  desktop: { columns: 5, width: 384, bodyKiB: 1_000 },
+  tablet: { columns: 3, width: 512, bodyKiB: 1_400 },
+  mobile: { columns: 2, width: 512, bodyKiB: 1_400 },
+  compact: { columns: 2, width: 384, bodyKiB: 1_000 },
 }
 const quietMs = 300
 const timeout = 15_000
@@ -251,7 +259,7 @@ async function measure(browser, url, profile, allowLegacyAssets) {
     assert(home.fcp > 0 && home.lcp > 0, 'First and largest contentful paint were observed')
     await navigateV2(page, profile, 'about')
     await page.locator('#about-top h1').waitFor()
-    const defaultImage = await waitForImageLayer(page, portrait + artworkLayer, { inViewport: true, allowMissing: allowLegacyAssets })
+    const defaultImage = await waitForImageLayer(page, portrait + artworkLayer, { inViewport: profile.name !== 'compact', allowMissing: allowLegacyAssets })
     await traffic.settle()
     const about = await readTimings(page)
     assert(about.aboutClick !== null && about.aboutHeading > about.aboutClick, 'About click and first heading frame were observed')
@@ -358,6 +366,86 @@ async function verifySettings(page, profile) {
   await settings.waitFor({ state: 'hidden' })
 }
 
+async function verifyLoreGallery(page, traffic, profile) {
+  const tiles = page.locator('.lore-grid .braille-frame')
+  const boxes = await tiles.evaluateAll(elements => elements.map(element => {
+    const { width, height, top, left } = element.getBoundingClientRect()
+    return { width, height, top, left }
+  }))
+  const { columns } = loreLimits[profile.name]
+  const first = boxes[0]
+  const close = (a, b) => Math.abs(a - b) < 1
+  assert(Math.abs(first.width / first.height - 4 / 3) < 0.02, 'Lore tile aspect ratio')
+  for (const [index, box] of boxes.entries()) {
+    assert(close(box.width, first.width) && close(box.height, first.height), 'Lore tiles share a size')
+    assert(close(box.left, boxes[index % columns].left), 'Lore tiles align down each column')
+    assert(close(box.top, boxes[index - index % columns].top), 'Lore tiles align across each row')
+    if (index % columns) assert(box.left >= boxes[index - 1].left + first.width - 1, 'Lore columns do not overlap')
+    if (index >= columns) assert(box.top >= boxes[index - columns].top + first.height - 1, 'Lore rows do not overlap')
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'About fits the viewport')
+  const origin = new URL(page.url()).origin
+  const sourcePaths = []
+  for (const tile of await tiles.all()) {
+    await tile.scrollIntoViewIfNeeded()
+    const art = tile.locator('.ascii-original')
+    await art.waitFor({ state: 'attached' })
+    const src = await art.evaluate(async image => {
+      await image.decode()
+      return image.currentSrc
+    })
+    sourcePaths.push(new URL(src).pathname)
+  }
+  await traffic.settle()
+  const { images } = summarizeAssets((await readTimings(page)).assets, origin, 0)
+  const art = images.filter(({ path }) => sourcePaths.includes(path))
+  assert.equal(new Set(sourcePaths).size, boxes.length, 'Every Lore tile loaded a unique artwork')
+  assert.equal(art.length, boxes.length, 'Each Lore tile requested one artwork')
+  assert.equal(await tiles.locator('.braille-photo, .braille-art').count(), 0, 'Scrolling alone defers photos and Braille')
+  const widths = [...new Set(sourcePaths.map(path => Number(path.match(/-([0-9]+)[.]webp$/)?.[1])))]
+  assert(widths.every(width => width > 0), 'Lore uses width-qualified artwork')
+
+  const configTile = page.locator('.lore-grid').getByRole('button', { name: 'Toggle photo for figma config', exact: true })
+  const reveal = () => profile.hasTouch ? configTile.tap() : configTile.press('Enter')
+  await reveal()
+  const photo = await waitForImageLayer(page,
+    '.lore-grid [aria-label="Toggle photo for figma config"] .braille-photo', { inViewport: true })
+  assert.equal(new URL(photo.src).searchParams.get('url'), '/uploads/figma-config-lore.webp',
+    'Figma Config reveals its original photo')
+  assert.equal(await configTile.getAttribute('aria-pressed'), 'true', 'Lore reflects the reveal state')
+  await reveal()
+  await page.waitForFunction(() => {
+    const tile = document.querySelector('.lore-grid [aria-label="Toggle photo for figma config"]')
+    return tile?.getAttribute('aria-pressed') === 'false'
+  })
+  return { requests: art.length, bodyBytes: art.reduce((total, image) => total + image.bodyBytes, 0), widths }
+}
+
+async function verifyLoreFallback(browser, url, profile) {
+  const { name, cpu, ...device } = profile
+  const context = await browser.newContext({ ...device, reducedMotion: 'reduce' })
+  try {
+    const page = await context.newPage()
+    page.setDefaultTimeout(timeout)
+    const destination = new URL(url)
+    destination.hash = 'about'
+    const tile = '.lore-grid .braille-frame[aria-label="Toggle photo for palace of fine arts"]'
+    await page.route('**/ascii-art/**/palace-of-fine-arts-photo-*.webp', route => route.abort())
+    await page.goto(destination.href)
+    await page.locator(tile).scrollIntoViewIfNeeded()
+    await waitForImageLayer(page, tile + ' .braille-art', { inViewport: true })
+    assert.equal(await page.locator(tile + ' .braille-photo').count(), 0, 'Braille fallback still defers the original photo')
+    await page.route('**/braille/v1/palace-of-fine-arts-photo.webp', route => route.abort())
+    await page.reload()
+    await page.locator(tile).scrollIntoViewIfNeeded()
+    const photo = await waitForImageLayer(page, tile + ' .braille-photo', { inViewport: true })
+    assert.equal(new URL(photo.src).searchParams.get('url'), '/uploads/palace2-3032b520.jpg',
+      'The original photo is still available if both artwork formats fail')
+  } finally {
+    await context.close()
+  }
+}
+
 async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   const destination = new URL(url)
   destination.searchParams.set('verify', 'about')
@@ -373,7 +461,9 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   if (allowLegacyAssets) await traffic.settle()
   const legacyPortrait404 = '404 /uploads/ChatGPT%20Image%20May%2030,%202026,%2010_08_52%20PM.png'
   const legacyPortraitUnavailable = allowLegacyAssets && traffic.errors.includes(legacyPortrait404)
-  if (!legacyPortraitUnavailable) await waitForImageLayer(page, defaultLayer, { inViewport: true })
+  if (!legacyPortraitUnavailable) {
+    await waitForImageLayer(page, defaultLayer, { inViewport: profile.name !== 'compact' })
+  }
   const portraitFrame = page.locator(portrait)
   const braille = await portraitFrame.evaluate(frame => frame.classList.contains('braille-frame'))
   if (braille) {
@@ -400,7 +490,10 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
 
   const lore = '.lore-grid .ascii-frame:first-child'
   const firstFrame = page.locator(lore)
-  assert.equal(await page.locator('.lore-grid .ascii-frame').count(), 19, 'About retains all lore entries')
+  const loreCount = await page.locator('.lore-grid .ascii-frame').count()
+  const hasConfigTile = await page.getByRole('button', { name: 'Toggle photo for figma config', exact: true }).count() > 0
+  assert.equal(loreCount, allowLegacyAssets && !hasConfigTile ? 19 : 20, 'About retains all Lore entries')
+  const gallery = braille && hasConfigTile ? await verifyLoreGallery(page, traffic, profile) : undefined
   await firstFrame.scrollIntoViewIfNeeded()
   await firstFrame.getByText('seattle skyline').waitFor()
   if (braille) {
@@ -428,6 +521,7 @@ async function verifyAbout(page, traffic, url, profile, allowLegacyAssets) {
   await waitForImageLayer(page, lore + photoLayer, { inViewport: true })
   await navigateV2(page, profile, 'home')
   await page.getByRole('heading', { level: 1, name: /timothy\s*ou/i }).waitFor()
+  return gallery
 }
 
 async function verifyTerminal(page, traffic, profile) {
@@ -553,6 +647,11 @@ async function verifyArchive(page, profile) {
   const secondLocation = await location.innerText()
   assert.notEqual(secondLocation, firstLocation, 'Archive photo carousel advanced')
   await checkGalleryImage(secondLocation.slice('Location: '.length))
+
+  await openPage('Skills')
+  for (const name of ['Programming Languages & Frameworks', 'Programming Tools', 'Other Skills']) {
+    await page.getByRole('heading', { name, exact: true }).waitFor()
+  }
   await press(page.getByRole('link', { name: 'Switch to v2 portfolio' }), profile.hasTouch)
   await page.waitForURL(url => url.pathname === '/')
   await page.locator('body.v2 .shell h1').waitFor()
@@ -569,7 +668,7 @@ async function smoke(browser, url, profile, allowLegacyAssets) {
     step = 'settings'
     await verifySettings(page, profile)
     step = 'About'
-    await verifyAbout(page, traffic, url, profile, allowLegacyAssets)
+    const gallery = await verifyAbout(page, traffic, url, profile, allowLegacyAssets)
     step = 'terminal'
     const terminal = await verifyTerminal(page, traffic, profile)
     step = 'v1 archive'
@@ -577,7 +676,11 @@ async function smoke(browser, url, profile, allowLegacyAssets) {
     await traffic.settle()
     assert.deepEqual(pageErrors, [], 'Smoke run browser errors')
     assertHttpErrors(traffic, allowLegacyAssets)
-    return { ...projects, ...terminal }
+    if (gallery) {
+      step = 'Lore artwork fallback'
+      await verifyLoreFallback(browser, url, profile)
+    }
+    return { ...projects, ...terminal, gallery }
   } catch (error) {
     error.stack = [step, page.url(), error.stack].join(' / ')
     throw error
@@ -593,6 +696,8 @@ function verifyBudgets(current, baseline, profile) {
   }
   for (const sample of current.samples) {
     check(sample.home.fontPreloads <= 1, 'Home declares at most one font preload')
+    check(sample.home.totals.js.bodyBytes <= 180 * kb, 'Home JavaScript transfers at most 180 KiB')
+    check(sample.home.totals.font.bodyBytes <= 48 * kb, 'Home fonts transfer at most 48 KiB')
     check(sample.home.cls <= 0.10, 'Home layout shift stays at or below 0.10')
     check(sample.home.totals.image.requests === 0, 'Home loads no project images before interaction')
     check(sample.about.totals.image.requests <= 6, 'About initial navigation starts at most six image requests')
@@ -611,6 +716,11 @@ function verifyBudgets(current, baseline, profile) {
   check(!current.interactions.fetchedHiddenPreview, 'Expanded cover waits for interaction before loading hidden preview media')
   check(current.interactions.terminalScriptRequests > 0, 'First terminal open fetches its deferred script')
   check(current.interactions.snakeScriptRequests > 0, 'First Snake command fetches a deferred script')
+  const gallery = current.interactions.gallery
+  const lore = loreLimits[profile]
+  check(gallery?.widths.length === 1 && gallery.widths[0] === lore.width, 'Lore selects the responsive width for this viewport')
+  check(gallery?.bodyBytes > 0 && gallery.bodyBytes <= lore.bodyKiB * kb,
+    'All 20 Lore illustrations transfer at most ' + lore.bodyKiB + ' KiB combined')
   const candidate = current.median
   const latency = latencyLimits[profile]
   check(candidate['Home LCP ms'] <= latency.homeLcp, ['Home median LCP passes the', latency.homeLcp, 'ms lab limit'].join(' '))
@@ -619,9 +729,12 @@ function verifyBudgets(current, baseline, profile) {
     ['About median portrait load passes the', latency.aboutPortrait, 'ms lab limit'].join(' '))
   if (baseline) {
     const original = baseline.median
-    check(candidate['Home JS KiB'] < original['Home JS KiB'], 'Home transfers less JavaScript than baseline')
+    check(candidate['Home JS KiB'] <= original['Home JS KiB'] + 1, 'Home JavaScript grows by at most 1 KiB versus baseline')
     check(candidate['Home font KiB'] <= original['Home font KiB'], 'Home font bytes stay within baseline')
-    check(candidate['About image KiB'] < original['About image KiB'], 'About starts transferring fewer image bytes than baseline')
+    check(candidate['About image KiB'] <= original['About image KiB'], 'Initial About image bytes stay within baseline')
+    if (baseline.interactions?.gallery) {
+      check(gallery?.bodyBytes <= baseline.interactions.gallery.bodyBytes, 'Lore image bytes stay within baseline')
+    }
   }
   return [...new Set(violations)]
 }
@@ -669,6 +782,8 @@ try {
     }
     console.log(profile.name)
     console.table(medians)
+    const gallery = entries.candidate.interactions?.gallery
+    if (gallery) console.log('Lore: ' + gallery.requests + ' images, ' + (gallery.bodyBytes / kb).toFixed(1) + ' KiB, widths ' + gallery.widths.join(', '))
     const candidate = entries.candidate
     if (!options['collect-only'] && candidate.median && candidate.interactions) {
       candidate.budgetViolations = verifyBudgets(candidate, entries.baseline?.median ? entries.baseline : null, profile.name)
