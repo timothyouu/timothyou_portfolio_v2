@@ -33,7 +33,7 @@ export default function BrailleImage({
   const showingPhoto = photoReady && !photoFailed && (wantsPhoto || artworkUnavailable)
   const loadPhoto = realistic || requested || artworkUnavailable
   const artPath = `/ascii-art/${photoBased ? 'v5' : 'v2'}/${artwork}-`
-  const artWidths = eager ? [384, 640, 768, 1024] : [384, 640, 1024]
+  const artWidths = eager ? [384, 640, 768, 1024] : [384, 512, 640, 1024]
   const accessibleName = caption === 'me' ? 'Toggle portrait photo' : 'Toggle photo for ' + caption
 
   return (
