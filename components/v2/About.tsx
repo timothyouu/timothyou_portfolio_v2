@@ -65,7 +65,7 @@ const lorePhotos: LorePhoto[] = [
   { artwork: "snoqualmie-falls", caption: "snoqualmie falls", photo: "/uploads/snoqualmie_falls-24f9860d.jpg" },
   { artwork: "calhacks-sf", caption: "calhacks :: sf", photo: "/uploads/calhacks_group-bc254ff6.jpg", photoBased: true },
   { artwork: "color-me-mine", caption: "color me mine", photo: "/uploads/color_me_mine-cb36f579.jpg", photoBased: true },
-  { artwork: "palace-of-fine-arts", caption: "palace of fine arts", photo: "/uploads/palace2-3032b520.jpg" },
+  { artwork: "palace-of-fine-arts", caption: "palace of fine arts", photo: "/uploads/palace2-3032b520.jpg", photoBased: true },
   { artwork: "on-the-bus", caption: "on the bus", photo: "/uploads/colorado_friends-86b3b37d.jpg", photoBased: true },
   { artwork: "openai-workshop", caption: "openai workshop", photo: "/uploads/workshop_openai-f9208a43.jpg", photoBased: true },
   { artwork: "figma-config-lore", caption: "figma config", photo: "/uploads/figma-config-lore.webp", photoBased: true },
