@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "tracks": [
     {
       "name": "the cure",
       "artist": "Olivia Rodrigo"
     },
     {
+      "name": "TV",
+      "artist": "Billie Eilish"
+    },
+    {
+      "name": "Sweet",
+      "artist": "Cigarettes After Sex"
+    },
+    {
       "name": "Bags",
       "artist": "Clairo"
     },
     {
-      "name": "cigarette smoke",
-      "artist": "Olivia Rodrigo"
-    },
-    {
-      "name": "maggots for brains",
-      "artist": "Olivia Rodrigo"
-    },
-    {
-      "name": "Stop the Wedding!",
-      "artist": "Ashe"
+      "name": "Coming Up Roses",
+      "artist": "Harry Styles"
     }
   ]
 }
