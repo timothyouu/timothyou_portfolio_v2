@@ -68,6 +68,7 @@ const lorePhotos: LorePhoto[] = [
   { artwork: "palace-of-fine-arts", caption: "palace of fine arts", photo: "/uploads/palace2-3032b520.jpg" },
   { artwork: "on-the-bus", caption: "on the bus", photo: "/uploads/colorado_friends-86b3b37d.jpg", photoBased: true },
   { artwork: "openai-workshop", caption: "openai workshop", photo: "/uploads/workshop_openai-f9208a43.jpg", photoBased: true },
+  { artwork: "figma-config", caption: "figma config", photo: "/uploads/figma-config-lore.webp", photoBased: true },
 ]
 
 type AboutProps = {
