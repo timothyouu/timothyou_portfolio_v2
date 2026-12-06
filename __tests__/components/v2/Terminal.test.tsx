@@ -82,6 +82,7 @@ test('terminal autocompletes current project slugs and runs them with Enter', ()
 })
 test('snake accepts both control schemes, scores, restarts and returns focus to the shell', async () => {
   jest.useFakeTimers()
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0)
   try {
     render(<Terminal open onClose={jest.fn()} api={setup().api} />)
     const input = screen.getByRole('textbox')
@@ -108,6 +109,7 @@ test('snake accepts both control schemes, scores, restarts and returns focus to 
     fireEvent.keyDown(prompt, { key: 'Enter' })
     expect(screen.getByLabelText('Snake game')).toHaveTextContent('SCORE 000 · HI 001')
   } finally {
+    random.mockRestore()
     jest.useRealTimers()
   }
 })
