@@ -1,14 +1,6 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "tracks": [
-    {
-      "name": "the cure",
-      "artist": "Olivia Rodrigo"
-    },
-    {
-      "name": "Sweet",
-      "artist": "Cigarettes After Sex"
-    },
     {
       "name": "Tomorrow Never Came (feat. Sean Ono Lennon)",
       "artist": "Lana Del Rey"
@@ -18,8 +10,16 @@
       "artist": "Lizzy McAlpine"
     },
     {
-      "name": "Pushing It Down and Praying",
-      "artist": "Lizzy McAlpine"
+      "name": "the cure",
+      "artist": "Olivia Rodrigo"
+    },
+    {
+      "name": "Kaleidoscope",
+      "artist": "Chappell Roan"
+    },
+    {
+      "name": "The Cut That Always Bleeds",
+      "artist": "Conan Gray"
     }
   ]
 }
