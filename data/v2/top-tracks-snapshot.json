@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-06",
+  "date": "2026-12-07",
   "tracks": [
     {
       "name": "the cure",
       "artist": "Olivia Rodrigo"
     },
     {
-      "name": "TV",
-      "artist": "Billie Eilish"
-    },
-    {
       "name": "Sweet",
       "artist": "Cigarettes After Sex"
     },
     {
-      "name": "Bags",
-      "artist": "Clairo"
+      "name": "Tomorrow Never Came (feat. Sean Ono Lennon)",
+      "artist": "Lana Del Rey"
     },
     {
-      "name": "Coming Up Roses",
-      "artist": "Harry Styles"
+      "name": "ceilings",
+      "artist": "Lizzy McAlpine"
+    },
+    {
+      "name": "Pushing It Down and Praying",
+      "artist": "Lizzy McAlpine"
     }
   ]
 }
