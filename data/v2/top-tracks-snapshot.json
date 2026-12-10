@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-09",
   "tracks": [
     {
-      "name": "Tomorrow Never Came (feat. Sean Ono Lennon)",
-      "artist": "Lana Del Rey"
-    },
-    {
-      "name": "ceilings",
-      "artist": "Lizzy McAlpine"
+      "name": "intentions",
+      "artist": "Starfall"
     },
     {
       "name": "the cure",
       "artist": "Olivia Rodrigo"
     },
     {
-      "name": "Kaleidoscope",
-      "artist": "Chappell Roan"
+      "name": "That’s So True",
+      "artist": "Gracie Abrams"
     },
     {
-      "name": "The Cut That Always Bleeds",
-      "artist": "Conan Gray"
+      "name": "Demons",
+      "artist": "Imagine Dragons"
+    },
+    {
+      "name": "Beautiful",
+      "artist": "Lana Del Rey"
     }
   ]
 }
