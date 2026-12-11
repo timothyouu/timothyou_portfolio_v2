@@ -1,13 +1,9 @@
 {
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "tracks": [
     {
       "name": "intentions",
       "artist": "Starfall"
-    },
-    {
-      "name": "the cure",
-      "artist": "Olivia Rodrigo"
     },
     {
       "name": "That’s So True",
@@ -20,6 +16,10 @@
     {
       "name": "Beautiful",
       "artist": "Lana Del Rey"
+    },
+    {
+      "name": "cigarette smoke",
+      "artist": "Olivia Rodrigo"
     }
   ]
 }
