@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "tracks": [
     {
       "name": "intentions",
       "artist": "Starfall"
     },
     {
+      "name": "Forever Young",
+      "artist": "Becky Hill"
+    },
+    {
+      "name": "The Scientist",
+      "artist": "Coldplay"
+    },
+    {
+      "name": "LIKE I WANT YOU",
+      "artist": "Givēon"
+    },
+    {
       "name": "That’s So True",
       "artist": "Gracie Abrams"
-    },
-    {
-      "name": "Demons",
-      "artist": "Imagine Dragons"
-    },
-    {
-      "name": "Beautiful",
-      "artist": "Lana Del Rey"
-    },
-    {
-      "name": "cigarette smoke",
-      "artist": "Olivia Rodrigo"
     }
   ]
 }
