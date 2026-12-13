@@ -1,6 +1,10 @@
 {
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "tracks": [
+    {
+      "name": "The Smallest Man Who Ever Lived",
+      "artist": "Taylor Swift"
+    },
     {
       "name": "intentions",
       "artist": "Starfall"
@@ -16,10 +20,6 @@
     {
       "name": "LIKE I WANT YOU",
       "artist": "Givēon"
-    },
-    {
-      "name": "That’s So True",
-      "artist": "Gracie Abrams"
     }
   ]
 }
