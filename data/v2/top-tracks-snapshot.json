@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-13",
+  "date": "2026-12-15",
   "tracks": [
     {
       "name": "The Smallest Man Who Ever Lived",
       "artist": "Taylor Swift"
     },
     {
+      "name": "Casual",
+      "artist": "Chappell Roan"
+    },
+    {
+      "name": "Who Knows",
+      "artist": "Daniel Caesar"
+    },
+    {
       "name": "I've Seen It",
       "artist": "Olivia Dean"
     },
     {
-      "name": "My Body Isn't Ready - Orchestral Version from Sound City",
-      "artist": "sombr"
-    },
-    {
-      "name": "intentions",
-      "artist": "Starfall"
-    },
-    {
-      "name": "Stop the Wedding!",
-      "artist": "Ashe"
+      "name": "the cure",
+      "artist": "Olivia Rodrigo"
     }
   ]
 }
