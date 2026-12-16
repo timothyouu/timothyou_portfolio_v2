@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "tracks": [
     {
-      "name": "The Smallest Man Who Ever Lived",
-      "artist": "Taylor Swift"
+      "name": "Somebody Else",
+      "artist": "The 1975"
     },
     {
       "name": "Casual",
       "artist": "Chappell Roan"
     },
     {
+      "name": "Sparks",
+      "artist": "Coldplay"
+    },
+    {
       "name": "Who Knows",
       "artist": "Daniel Caesar"
     },
     {
-      "name": "I've Seen It",
-      "artist": "Olivia Dean"
-    },
-    {
-      "name": "the cure",
-      "artist": "Olivia Rodrigo"
+      "name": "Earrings",
+      "artist": "Malcolm Todd"
     }
   ]
 }
