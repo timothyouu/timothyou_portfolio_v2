@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "tracks": [
+    {
+      "name": "Casual",
+      "artist": "Chappell Roan"
+    },
+    {
+      "name": "Bags",
+      "artist": "Clairo"
+    },
     {
       "name": "Who Knows",
       "artist": "Daniel Caesar"
     },
     {
+      "name": "Earrings",
+      "artist": "Malcolm Todd"
+    },
+    {
       "name": "I've Seen It",
       "artist": "Olivia Dean"
-    },
-    {
-      "name": "the cure",
-      "artist": "Olivia Rodrigo"
-    },
-    {
-      "name": "Waiting Room",
-      "artist": "Phoebe Bridgers"
-    },
-    {
-      "name": "Somebody Else",
-      "artist": "The 1975"
     }
   ]
 }
