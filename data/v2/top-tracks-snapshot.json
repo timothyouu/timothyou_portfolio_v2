@@ -1,6 +1,10 @@
 {
-  "date": "2026-12-19",
+  "date": "2026-12-20",
   "tracks": [
+    {
+      "name": "TV",
+      "artist": "Billie Eilish"
+    },
     {
       "name": "Casual",
       "artist": "Chappell Roan"
@@ -14,12 +18,8 @@
       "artist": "Daniel Caesar"
     },
     {
-      "name": "Earrings",
-      "artist": "Malcolm Todd"
-    },
-    {
-      "name": "the cure",
-      "artist": "Olivia Rodrigo"
+      "name": "I know it won't work",
+      "artist": "Gracie Abrams"
     }
   ]
 }
