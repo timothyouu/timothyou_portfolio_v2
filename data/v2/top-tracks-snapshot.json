@@ -1,6 +1,18 @@
 {
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "tracks": [
+    {
+      "name": "Casual",
+      "artist": "Chappell Roan"
+    },
+    {
+      "name": "Bags",
+      "artist": "Clairo"
+    },
+    {
+      "name": "Who Knows",
+      "artist": "Daniel Caesar"
+    },
     {
       "name": "I know it won't work",
       "artist": "Gracie Abrams"
@@ -8,18 +20,6 @@
     {
       "name": "I Love You, I'm Sorry",
       "artist": "Gracie Abrams"
-    },
-    {
-      "name": "Earrings",
-      "artist": "Malcolm Todd"
-    },
-    {
-      "name": "maggots for brains",
-      "artist": "Olivia Rodrigo"
-    },
-    {
-      "name": "Somebody Else",
-      "artist": "The 1975"
     }
   ]
 }
