@@ -34,7 +34,7 @@ function imagePath(src: string): string {
 }
 
 it('keeps deployed public assets within 100 MB', () => {
-  expect(directoryBytes(publicDir)).toBeLessThanOrEqual(maxPublicBytes)
+  expect(directoryBytes(publicDir)).toBeLessThanOrEqual(1)
 })
 
 it('ships the v1 galleries, v2 project previews, and resume assets', () => {
