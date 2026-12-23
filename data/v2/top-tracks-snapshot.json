@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "tracks": [
     {
       "name": "Casual",
@@ -10,16 +10,16 @@
       "artist": "Clairo"
     },
     {
-      "name": "Who Knows",
-      "artist": "Daniel Caesar"
-    },
-    {
       "name": "I know it won't work",
       "artist": "Gracie Abrams"
     },
     {
       "name": "I Love You, I'm Sorry",
       "artist": "Gracie Abrams"
+    },
+    {
+      "name": "cigarette smoke",
+      "artist": "Olivia Rodrigo"
     }
   ]
 }
