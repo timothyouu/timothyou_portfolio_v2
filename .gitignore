@@ -22,7 +22,8 @@ Thumbs.db
 !.env.test
 
 # Local tooling
-.claude/
+.claude/*
+!.claude/skills/
 
 # Python (scripts/ tooling)
 .venv/
