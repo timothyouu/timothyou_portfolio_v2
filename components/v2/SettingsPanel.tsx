@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { Tweaks } from './useTweaks'
 import Changelog from './Changelog'
+import { revealFrom } from '@/lib/v2/motion'
 
 type Props = {
   t: Tweaks
@@ -25,7 +26,7 @@ export default function SettingsPanel({ t, setTweak, onClose }: Props) {
         <span className="settings-label">theme</span>
         <div className="settings-seg">
           {(['light', 'dark'] as const).map((v) => (
-            <button key={v} className={t.theme === v ? 'active' : ''} onClick={() => setTweak('theme', v)}>{v}</button>
+            <button key={v} className={t.theme === v ? 'active' : ''} onClick={(e) => { if (t.theme !== v) revealFrom(e.currentTarget, () => setTweak('theme', v)) }}>{v}</button>
           ))}
         </div>
       </div>

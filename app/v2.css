@@ -1,5 +1,6 @@
 /* The server-rendered shell applies the default palette and type before hydration. */
 body:is(.v2, :has(> .shell)) {
+  --ease: cubic-bezier(.22, 1, .36, 1);
   --bg: #fafaf9;
   --bg-soft: #f3f3f1;
   --fg: #0a0a0a;
@@ -82,8 +83,8 @@ body:is(.v2, :has(> .shell)) {
 }
 
 body:is(.v2, :has(> .shell)) a { color: inherit; text-decoration: none; }
-body:is(.v2, :has(> .shell)) a.link { border-bottom: 1px solid var(--fg); padding-bottom: 1px; }
-body:is(.v2, :has(> .shell)) a.link:hover { background: var(--fg); color: var(--bg); }
+body:is(.v2, :has(> .shell)) a.link { border-bottom: 1px solid var(--fg); padding-bottom: 1px; background: linear-gradient(var(--fg), var(--fg)) 0 100% / 100% 0 no-repeat; transition: background-size .28s var(--ease), color .28s var(--ease); }
+body:is(.v2, :has(> .shell)) a.link:hover { background-size: 100% 100%; color: var(--bg); }
 
 body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--bg); }
 
@@ -96,6 +97,10 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 0; }
 ::-webkit-scrollbar-thumb:hover { background: var(--fg-dim); }
+
+/* The badge may swing past the edge. The page must not get wider when it does. */
+html:has(> body > .shell) { overflow-x: hidden; overflow-anchor: none; }
+body:has(> .shell) { overflow-x: clip; }
 
 /* ---- Layout shell ---- */
 .shell {
@@ -153,6 +158,7 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
 
 /* ---- Hero ---- */
 .hero {
+  position: relative;
   padding: 32px 0 48px;
 }
 .hero .eyebrow {
@@ -200,6 +206,29 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
   background: var(--bg-soft);
   z-index: -1;
 }
+
+/* ---- Hackathon badge ---- */
+.badge { position: absolute; right: 0; top: -57px; width: min(336px, 30vw); height: 500px; pointer-events: none; z-index: 6; }
+.badge-strap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.badge-strap path { fill: none; stroke: var(--fg); stroke-width: 19; stroke-linejoin: round; }
+.badge-strap text { fill: var(--bg); font: 500 9.5px var(--mono); letter-spacing: 0.04em; }
+.badge-card { position: absolute; left: 0; top: 0; width: 204px; height: 286px; transform-origin: 50% 0; perspective: 900px; pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.badge-card.held { cursor: grabbing; }
+.badge-clip { position: absolute; left: 50%; top: -7px; width: 34px; height: 17px; margin-left: -17px; border: 1.5px solid var(--fg); border-radius: 5px; background: var(--bg); z-index: 1; }
+.badge-turn { position: absolute; inset: 0; transform-style: preserve-3d; }
+.badge-face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 16px 14px 12px; background: var(--bg); border: 1.5px solid var(--fg); border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 14px 30px -14px #0000003d; }
+.badge-back { transform: rotateY(180deg); padding-inline: 12px; }
+.badge-top { display: flex; justify-content: space-between; padding-bottom: 10px; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-muted); }
+.badge-face img { display: block; width: 100%; height: 134px; object-fit: cover; border: 1px solid var(--line); -webkit-user-drag: none; }
+.badge-name { margin-top: 12px; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.badge-role { margin-top: 4px; font-size: 11px; color: var(--fg-muted); }
+button.badge-flip { margin-top: auto; align-self: flex-end; padding: 4px 2px 0; font-size: 10px; color: var(--fg-muted); transition: color .28s var(--ease); }
+button.badge-flip:hover { color: var(--fg); }
+button.badge-row { display: grid; grid-template-columns: 1fr auto; padding: 6px 0; border-top: 1px solid var(--line-soft); line-height: 1.3; text-align: left; }
+.badge-row span, .badge-row em { font-size: 9.5px; font-style: normal; color: var(--fg-muted); }
+.badge-row strong { grid-column: 1 / -1; justify-self: start; font-size: 10.5px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; background: linear-gradient(var(--fg), var(--fg)) 0 100% / 0 1px no-repeat; transition: background-size .28s var(--ease); }
+.badge-row:hover strong { background-size: 100% 1px; }
+.badge :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
 /* ---- Intro block ---- */
 .intro {
@@ -267,11 +296,23 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
   border-top: 1px solid var(--line-soft);
   cursor: pointer;
   position: relative;
-  transition: padding-left .25s ease, color .15s ease;
 }
-.project:hover:not(.expanded) { padding-left: 16px; }
-.project:hover:not(.expanded) .project-title { letter-spacing: 0.005em; }
-.project:hover:not(.expanded) .project-arrow { transform: translateX(4px); opacity: 1; }
+.project::before { content: ''; position: absolute; inset: 0 -24px; background: var(--bg-soft); opacity: 0; transition: opacity .46s var(--ease); pointer-events: none; }
+.project.expanded::before { opacity: 1; }
+.project > * { position: relative; }
+.project:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+.project .project-num { transition: transform .46s var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .project:hover:not(.expanded) .project-num { transform: translateX(4px); }
+  .project:hover:not(.expanded) .project-title { transform: translateX(10px); }
+  .project:hover:not(.expanded) .project-arrow { transform: translateX(4px); opacity: 1; }
+  .project:hover:not(.expanded) .project-meta span { color: var(--fg); border-color: var(--fg-dim); }
+}
+/* Turning the page of the list slides the new rows in from that side. */
+.projects[data-turned] .project { animation: rowin .46s var(--ease) calc(var(--row) * 32ms) backwards; }
+.projects[data-turned=next] { --from: 26px; }
+.projects[data-turned=prev] { --from: -26px; }
+@keyframes rowin { from { opacity: 0; transform: translateX(var(--from)); } }
 .project .project-num {
   font-size: 12px;
   color: var(--fg-dim);
@@ -281,7 +322,7 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
   font-size: 22px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  transition: letter-spacing .2s ease;
+  transition: transform .46s var(--ease);
 }
 .project .project-title .blurb {
   display: block;
@@ -302,14 +343,20 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
   border: 1px solid var(--line);
   padding: 2px 8px;
   border-radius: 999px;
+  transition: color .28s var(--ease), border-color .28s var(--ease);
 }
 .project .project-arrow {
   text-align: right;
   font-size: 18px;
   opacity: 0.4;
-  transition: transform .2s ease, opacity .2s ease;
+  transition: transform .46s var(--ease), opacity .28s var(--ease);
+  transform-origin: calc(100% - 0.3em) 50%;
 }
-.project.expanded { background: var(--bg-soft); padding-left: 24px; padding-right: 24px; }
+.project.expanded .project-arrow { transform: rotate(90deg); opacity: 1; }
+/* The row grows from nothing to its natural height, so the text never rewraps mid-way. */
+.project-fold { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .46s var(--ease); }
+.project-fold > div { min-height: 0; overflow: hidden; }
+.project.expanded .project-fold { grid-template-rows: 1fr; }
 .project-detail {
   grid-column: 1 / -1;
   padding: 20px 0 8px;
@@ -319,8 +366,13 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
   font-size: 13px;
   color: var(--fg-muted);
   line-height: 1.65;
-  animation: fadein .25s ease;
+  transition: opacity .16s linear;
 }
+.project:not(.expanded) .project-detail { opacity: 0; }
+.project-detail > * { animation: risein .5s var(--ease) 50ms backwards; }
+.project-detail > :nth-child(2) { animation-delay: 95ms; }
+.project-detail > :nth-child(3) { animation-delay: 140ms; }
+@keyframes risein { from { opacity: 0; transform: translateY(10px); } }
 .project-detail .ascii-frame { max-width: 320px; }
 .project-screenshot { width: 100%; height: auto; max-width: 480px; border: 1px solid var(--line); display: block; }
 .project-coming-soon { width: 100%; max-width: 480px; height: 160px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--fg-dim); letter-spacing: 0.1em; text-transform: uppercase; }
@@ -708,7 +760,10 @@ body.dark .braille-frame :is(.ascii-original, .braille-art) { filter: invert(1);
   gap: 12px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.1);
   z-index: 1000;
+  transform-origin: calc(100% - 20px) 0;
+  animation: panelin .28s var(--ease);
 }
+@keyframes panelin { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
 .settings-panel--topright {
   position: fixed;
   top: 56px;
@@ -1018,6 +1073,8 @@ button.term-complete { display: none; }
 }
 @media (max-width: 760px) {
   .shell { padding: 20px 22px 80px; }
+  .badge { position: relative; top: auto; width: 100%; height: 400px; margin: 4px 0 -30px; }
+  .project::before { inset: 0 -12px; }
   .term-launch .kbd { display: none; }
   .term-launch span:not(.glyph):not(.kbd) { display: none; }
   .about-hi { grid-template-columns: 1fr; }
@@ -1103,3 +1160,11 @@ button.term-complete { display: none; }
 .project-preview-hint { position: absolute; bottom: 6px; right: 6px; padding: 2px 6px; background: #111d; color: #fff; font-size: 10px; line-height: 1.5; }
 .project-image-preview:focus-visible .project-preview-images { transition: none; }
 @media (prefers-reduced-motion: reduce) { .project-preview-images { transition: none; } }
+
+/* A theme change spreads out from the control that was pressed. */
+.theme-reveal::view-transition-old(root), .theme-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  a.link, .badge *, .project, .project *, .project::before { transition: none !important; }
+  .projects .project, .project-detail > *, .settings-panel { animation: none !important; }
+}

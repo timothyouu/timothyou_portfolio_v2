@@ -49,7 +49,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     blurb: 'Branch, merge, and rollback AI chat states on the NVIDIA DGX Spark',
     meta: ['react', 'typescript', 'fastapi', 'mongodb', 'd3.js', 'ollama', 'NVIDIA DGX Spark'],
     ascii: ASCII_DATA.tenet, label: 'Tenet UI',
-    detail: 'Built on an NVIDIA DGX Spark, Tenet lets you branch, merge, and rollback AI chat states using Directed Acyclic Graphs. Four local LLMs run on Blackwell GPUs orchestrated via Fetch.ai agents, with real-time hardware telemetry so you always know what the machine is doing.',
+    detail: 'Built at LA Hacks 2026 on an NVIDIA DGX Spark, Tenet lets you branch, merge, and rollback AI chat states using Directed Acyclic Graphs. Four local LLMs run on Blackwell GPUs orchestrated via Fetch.ai agents, with real-time hardware telemetry so you always know what the machine is doing.',
     image: '/uploads/proj-tenet.png',
     links: [
       { label: 'github', url: 'https://github.com/Yd025/Tenet' },
@@ -68,7 +68,19 @@ export const HOME_PROJECTS: HomeProject[] = [
     ],
   },
   {
-    n: '05', title: 'WalkBack',
+    n: '05', title: 'Figillion',
+    blurb: 'Multiplayer Figma trivia game with timed prompts and a live leaderboard',
+    meta: ['react', 'typescript', 'tailwind', 'supabase', 'vercel', 'codex', 'claude-code'],
+    ascii: '', label: 'Figillion start screen',
+    detail: 'Built with the Figma Campus Leader Social Team as the icebreaker for the Midyear All Hands, Figillion is a multiplayer trivia game inspired by Krillion. Players pick a FigPal and answer five timed Figma prompts, where rarer correct answers score deeper on a live leaderboard. A React frontend runs on Supabase, which keeps the clock and checks every answer server-side so the answers never ship to the browser.',
+    image: '/uploads/proj-figillion.webp',
+    links: [
+      { label: 'play it', url: 'https://figillion.vercel.app' },
+      { label: 'github', url: 'https://github.com/timothyouu/krillion-x-figma' },
+    ],
+  },
+  {
+    n: '06', title: 'WalkBack',
     blurb: 'Mobile safety navigator with real-time safety-scored routing',
     meta: ['react-native', 'fastapi', 'supabase', 'graphhopper'],
     ascii: ASCII_DATA.walkback, label: 'WalkBack app',
@@ -80,7 +92,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     ],
   },
   {
-    n: '06', title: 'Oculi',
+    n: '07', title: 'Oculi',
     blurb: 'Map-first photo-spot discovery with timed shoot-route planning',
     meta: ['nextjs', 'react', 'typescript', 'tailwind', 'mapbox', 'supabase'],
     ascii: '', label: 'Oculi',
@@ -91,7 +103,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     ],
   },
   {
-    n: '07', title: 'OSS Stats',
+    n: '08', title: 'OSS Stats',
     blurb: 'Python CLI auditing PRs, commits, and velocity for the ACM CSUF org',
     meta: ['python', 'github-api'],
     ascii: ASCII_DATA.oss, label: 'OSS Stats CLI',
@@ -100,7 +112,7 @@ export const HOME_PROJECTS: HomeProject[] = [
     links: [{ label: 'github', url: 'https://github.com/acmcsufoss/oss-stats' }],
   },
   {
-    n: '08', title: 'FigPals Bubble Blast!',
+    n: '09', title: 'FigPals Bubble Blast!',
     blurb: 'A nostalgic water hoop game built in 6 hours for FullyHacks',
     meta: ['react', 'typescript', 'figma-make', 'claude-code'],
     ascii: ASCII_DATA.figpals, label: 'FigPals Bubble Blast',
