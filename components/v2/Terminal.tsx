@@ -44,12 +44,17 @@ type Command = {
 function projectKey(value: string): string {
   return value.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 }
+const ESSENTIALS = ['help', 'ls', 'cd', 'open', 'whoami', 'resume', 'contact', 'clear', 'exit']
+const SETTINGS = ['theme', 'font', 'reveal']
+const EXTRAS = [...SETTINGS, 'changelog', 'snake', 'tetris', 'etch']
+const EGGS = ['sudo', 'rm', 'coffee', 'matcha', 'unmatcha', 'timmy', 'untimmy', 'disc', 'disconnect']
+
 function WelcomeBanner() {
   return (
     <div className="term-block">
       <div className="term-line out"><span className="accent">timothy_ou</span> :: interactive shell</div>
       <div className="term-line out" style={{ color: 'var(--fg-dim)' }}>
-        <span className="accent">ls</span> to look around &middot; <span className="accent">cd</span> to navigate &middot; <span className="accent">help</span> for all commands &middot; <span className="accent">tab</span> autocompletes
+        Try <span className="accent">help</span> or <span className="accent">ls</span> to get started.
       </div>
     </div>
   );
@@ -61,8 +66,6 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
     key: projectKey(p.title),
     title: p.title,
     blurb: p.blurb,
-    meta: p.meta,
-    detail: p.detail,
   }));
   const projectKeys = projects.map((p) => p.key);
 
@@ -95,10 +98,13 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
     },
   })
 
-  const makeSocialCmd = (desc: string, url: string, label: string) => ({
-    desc,
-    run: (a: string[], ctx: CommandContext) => { openUrl(url); ctx.ok(`opening ${label}`); },
-  })
+  const contacts = [
+    ['Email', L.email],
+    ['GitHub', L.github],
+    ['LinkedIn', L.linkedin],
+    ['Website', L.web],
+    ['X', L.x],
+  ]
 
   // navigable filesystem: dir -> { page, section id }
   const DESTS: Record<string, { page: string; id: string | null }> = {
@@ -107,51 +113,40 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
     projects:   { page: 'home', id: 'projects' },
     experience: { page: 'about', id: 'experience' },
     community:  { page: 'about', id: 'community' },
+    programs:   { page: 'about', id: 'programs' },
+    awards:     { page: 'about', id: 'awards' },
     ram:        { page: 'about', id: 'ram' },
     lore:       { page: 'about', id: 'lore' },
   };
 
-  const CMD_GROUPS = [
-    { name: 'navigation', cmds: ['help', 'cd', 'ls', 'pwd', 'open', 'experience', 'gear'] },
-    { name: 'settings  — cd settings', cmds: ['theme', 'font', 'reveal'] },
-    { name: 'info', cmds: ['whoami', 'projects', 'project', 'contact', 'resume', 'changelog'] },
-    { name: 'versions', cmds: ['v1', 'v2'] },
-    { name: 'socials', cmds: ['socials', 'github', 'linkedin', 'x', 'email', 'web'] },
-    { name: 'games', cmds: ['snake', 'tetris', 'etch'] },
-    { name: 'misc', cmds: ['echo', 'clear', 'exit'] },
-    { name: 'secrets 🤫', cmds: ['sudo', 'rm', 'coffee', 'matcha', 'unmatcha', 'timmy', 'untimmy', 'disc', 'disconnect', 'll'], showHidden: true },
-  ];
+  const commandList = (names: string[]) => (
+    <div className="term-block term-cols">
+      {names.map(name => (
+        <Fragment key={name}>
+          <div className="k">{name}{cmds[name].usage && ' ' + cmds[name].usage}</div>
+          <div className="v">{cmds[name].desc}</div>
+        </Fragment>
+      ))}
+    </div>
+  )
 
   const cmds: Record<string, Command> = {
     help: {
-      desc: 'list commands by category',
-      run: (args: string[], ctx: CommandContext) => {
-        ctx.node(
-          <div className="term-block">
-            <div className="term-line out" style={{ marginBottom: 8 }}>hit <span className="accent">tab</span> to autocomplete &middot; <span className="accent">cd settings</span> for appearance tweaks</div>
-            {CMD_GROUPS.map((g) => (
-              <div key={g.name} style={{ marginBottom: 10 }}>
-                <div className="term-line out" style={{ color: 'var(--fg-dim)', marginBottom: 3, letterSpacing: '0.1em', textTransform: 'uppercase', fontSize: 11 }}>{g.name}</div>
-                <div className="term-cols">
-                  {g.cmds.filter((n) => cmds[n] && (g.showHidden || !cmds[n].hidden)).map((n) => (
-                    <Fragment key={n}>
-                      <div className="k">{n}{cmds[n].usage ? ' ' + cmds[n].usage : ''}</div>
-                      <div className="v">{cmds[n].desc}</div>
-                    </Fragment>
-                  ))}
-                </div>
-                {g.showHidden && (
-                  <div className="term-line out" style={{ color: 'var(--fg-dim)', fontSize: 11, marginTop: 4 }}>also try typing &apos;timmy&apos; on the keyboard</div>
-                )}
-              </div>
-            ))}
-          </div>
-        );
-      },
+      desc: 'show commands',
+      run: (_, ctx) => ctx.node(commandList(ESSENTIALS)),
     },
-
+    extras: {
+      hidden: true,
+      desc: 'optional commands',
+      run: (_, ctx) => ctx.node(commandList(EXTRAS)),
+    },
+    egg: {
+      hidden: true,
+      desc: 'easter eggs',
+      run: (_, ctx) => ctx.node(commandList(EGGS)),
+    },
     cd: {
-      desc: 'change directory',
+      desc: 'go to a section',
       usage: '<dir>',
       args: () => Object.keys(DESTS).concat(['settings', '~', '..']),
       run: (args: string[], ctx: CommandContext) => {
@@ -175,7 +170,7 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
         // navigate destinations
         const d = DESTS[dest];
         if (!d) return ctx.err(`cd: no such directory: ${dest} — run ls`);
-        const subDirs = ['experience', 'community', 'ram', 'lore'];
+        const subDirs = ['experience', 'community', 'programs', 'awards', 'ram', 'lore'];
         const newPath = dest === 'home' ? [] : subDirs.includes(dest) ? ['about', dest] : [dest];
         setNavPath(newPath);
         api.navigate(d.page, d.id);
@@ -183,7 +178,7 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
       },
     },
     ls: {
-      desc: 'list this directory',
+      desc: 'list contents',
       usage: '[projects]',
       args: ['projects'],
       run: (args: string[], ctx: CommandContext) => {
@@ -222,7 +217,7 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
           <div className="term-block">
             <div className="term-line out"><span className="accent">home/</span></div>
             <div className="term-line out"><span className="accent">about/</span></div>
-            <div className="term-line out" style={{ paddingLeft: 18, color: 'var(--fg-muted)' }}>experience  community  ram  lore</div>
+            <div className="term-line out" style={{ paddingLeft: 18, color: 'var(--fg-muted)' }}>experience  community  programs  awards  ram  lore</div>
             <div className="term-line out"><span className="accent">projects/</span> <span style={{ color: 'var(--fg-dim)' }}>({projects.length} items &mdash; ls projects)</span></div>
             <div className="term-line out"><span className="accent">settings/</span> <span style={{ color: 'var(--fg-dim)' }}>appearance &amp; tweaks</span></div>
             <div className="term-line out" style={{ marginTop: 6, color: 'var(--fg-dim)' }}>cd into any of these</div>
@@ -230,16 +225,8 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
         );
       },
     },
-    pwd: {
-      desc: 'show current location',
-      run: (a: string[], ctx: CommandContext) => {
-        const p = getNavPath();
-        ctx.out('~/' + (p.length ? p.join('/') : ''));
-      },
-    },
-
     resume: {
-      desc: 'open my resume (pdf)',
+      desc: 'open the PDF',
       run: (a: string[], ctx: CommandContext) => { openUrl(L.resume); ctx.ok('opening resume.pdf in a new tab'); },
     },
 
@@ -262,12 +249,8 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
       },
     },
 
-
-    v1: { desc: 'view portfolio v1 (archive)', run: (a: string[], ctx: CommandContext) => { api.setVersion('v1'); ctx.ok('rolling back to v1'); ctx.close(); } },
-    v2: { desc: 'view portfolio v2 (current)', run: (a: string[], ctx: CommandContext) => { api.setVersion('v2'); ctx.ok('back to v2'); ctx.close(); } },
-
     open: {
-      desc: 'open a featured project',
+      desc: 'view a project',
       usage: '<project>',
       args: () => projectKeys,
       run: (args: string[], ctx: CommandContext) => {
@@ -282,33 +265,6 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
       },
     },
 
-    projects: {
-      desc: 'list the current featured projects',
-      run: (args: string[], ctx: CommandContext) => cmds.ls.run(['projects'], ctx),
-    },
-    project: {
-      desc: 'show a project description and tech stack',
-      usage: '<project>',
-      args: () => projectKeys,
-      run: (args: string[], ctx: CommandContext) => {
-        const key = projectKey(args.join(' '));
-        if (!key) return ctx.err('usage: project <name> — run projects');
-        const matches = projects.filter((p) => p.key === key || p.key.startsWith(key));
-        if (matches.length !== 1) return ctx.err(matches.length ? 'ambiguous project — use its full name' : `no project "${key}" — run projects`);
-        const p = matches[0];
-        ctx.out(p.title);
-        ctx.out(p.detail);
-        ctx.out('stack: ' + p.meta.join(' · '));
-      },
-    },
-    experience: {
-      desc: 'view current and previous roles',
-      run: (args: string[], ctx: CommandContext) => cmds.cd.run(['experience'], ctx),
-    },
-    gear: {
-      desc: 'view my current peripherals in ram',
-      run: (args: string[], ctx: CommandContext) => cmds.cd.run(['ram'], ctx),
-    },
     whoami: {
       desc: 'a quick intro',
       run: (a: string[], ctx: CommandContext) => {
@@ -325,37 +281,20 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
 
     contact: {
       desc: 'how to reach me',
-      run: (a: string[], ctx: CommandContext) => {
-        ctx.node(
-          <div className="term-block term-cols">
-            <div className="k">email</div><div className="v">timothyou02@gmail.com</div>
-            <div className="k">github</div><div className="v">github.com/timothyouu</div>
-            <div className="k">linkedin</div><div className="v">linkedin.com/in/timothy-ou</div>
-            <div className="k">web</div><div className="v">timothyou.dev</div>
-          </div>
-        );
-      },
+      run: (_, ctx) => ctx.node(
+        <div className="term-block term-contact">
+          {contacts.map(([label, href]) => (
+            <a key={label} href={href} target="_blank" rel="noopener noreferrer">
+              {label} <span aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </div>
+      ),
     },
-    socials: {
-      desc: 'list my links',
-      run: (a: string[], ctx: CommandContext) => {
-        ctx.node(
-          <div className="term-block">
-            <div className="term-line out">run <span className="accent">github</span>, <span className="accent">linkedin</span>, <span className="accent">x</span>, <span className="accent">email</span>, or <span className="accent">web</span> to open</div>
-          </div>
-        );
-      },
-    },
-    github: makeSocialCmd('open github', L.github, 'github'),
-    linkedin: makeSocialCmd('open linkedin', L.linkedin, 'linkedin'),
-    x: makeSocialCmd('open x / twitter', L.x, 'x'),
-    email: makeSocialCmd('compose an email', L.email, 'mail client'),
-    web: makeSocialCmd('open timothyou.dev', L.web, 'timothyou.dev'),
-
     reveal: {
       desc: 'photo reveal mode',
       usage: '[ascii|realistic]',
-      args: ['ascii', 'realistic', 'real'],
+      args: ['ascii', 'realistic'],
       run: (args: string[], ctx: CommandContext) => {
         const s = api.getState();
         const cur = (s.hoverReveal === true || s.hoverReveal === 'ascii') ? 'ascii' : 'realistic';
@@ -381,27 +320,25 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
       },
     },
     snake: { desc: 'play classic Snake', run: (_, ctx) => ctx.playGame('snake') },
-    tetris: { desc: 'stack falling blocks and clear lines', run: (_, ctx) => ctx.playGame('tetris') },
-    etch: { desc: 'draw with a pixel stylus', run: (_, ctx) => ctx.playGame('etch') },
-    echo: { desc: 'print text', usage: '<text>', run: (args: string[], ctx: CommandContext) => ctx.out(args.join(' ') || '') },
+    tetris: { desc: 'clear lines', run: (_, ctx) => ctx.playGame('tetris') },
+    etch: { desc: 'draw with pixels', run: (_, ctx) => ctx.playGame('etch') },
     clear: { desc: 'clear screen', run: (a: string[], ctx: CommandContext) => { ctx.clear(); ctx.node(<WelcomeBanner />); } },
     exit: { desc: 'close terminal', run: (a: string[], ctx: CommandContext) => ctx.close() },
 
-    sudo: { hidden: true, desc: 'try to escalate privileges', run: (a: string[], ctx: CommandContext) => ctx.err("nice try. you don't have root here :)") },
+    sudo: { hidden: true, desc: 'ask for root', run: (a: string[], ctx: CommandContext) => ctx.err("nice try. you don't have root here :)") },
     matcha: makeEasterToggle('matcha', 'matcha mode on 🍵 brewing...', 'matcha mode off. back to terminal.'),
     unmatcha: makeEasterOff('matcha', 'matcha mode off'),
-    coffee: { hidden: true, desc: 'wrong drink', run: (a: string[], ctx: CommandContext) => ctx.out('we use matcha in this house. try `matcha`.') },
-    disc: { hidden: true, desc: 'kill the wifi 😈', usage: 'network', args: ['network'], run: (args: string[], ctx: CommandContext) => {
+    coffee: { hidden: true, desc: 'order a drink', run: (a: string[], ctx: CommandContext) => ctx.out('we use matcha in this house. try `matcha`.') },
+    disc: { hidden: true, desc: 'play the dino game', usage: 'network', args: ['network'], run: (args: string[], ctx: CommandContext) => {
       if ((args[0] || '').toLowerCase() !== 'network') return ctx.err('usage: disc network');
       ctx.err('✕ network connection lost.');
       ctx.out('no internet — but here is something to do:');
       ctx.node(<Suspense fallback={<div role="status">Loading game…</div>}><DinoGame /></Suspense>);
     } },
-    disconnect: { hidden: true, desc: 'alias for disc network', usage: 'network', args: ['network'], run: (args: string[], ctx: CommandContext) => cmds.disc.run(args, ctx) },
-    rm: { hidden: true, desc: 'delete something', run: (a: string[], ctx: CommandContext) => ctx.err('absolutely not.') },
+    disconnect: { hidden: true, desc: 'play the dino game', usage: 'network', args: ['network'], run: (args: string[], ctx: CommandContext) => cmds.disc.run(args, ctx) },
+    rm: { hidden: true, desc: 'try deleting a file', run: (a: string[], ctx: CommandContext) => ctx.err('absolutely not.') },
     timmy: makeEasterToggle('lavender', 'lavender mode on 💜', 'lavender mode off.'),
     untimmy: makeEasterOff('lavender', 'lavender mode off'),
-    ll: { hidden: true, desc: 'alias for ls', run: (a: string[], ctx: CommandContext) => cmds.ls.run([], ctx) },
   };
   return cmds;
 }
@@ -429,10 +366,7 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const commands = useMemo(() => buildCommands(api, () => navPath, setNavPath), [api, navPath]);
-  const commandNames = useMemo(
-    () => Object.keys(commands).filter((name) => !commands[name].hidden),
-    [commands],
-  );
+  const commandNames = navPath[0] === 'settings' ? [...ESSENTIALS, ...SETTINGS] : ESSENTIALS;
 
   // Drag handlers
   useEffect(() => {
@@ -510,7 +444,7 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
       return null;
     }
     const cmd = commands[tokens[0].toLowerCase()];
-    if (!cmd || !cmd.args) return null;
+    if (!cmd || cmd.hidden || !cmd.args || tokens.length > 2) return null;
     const opts = typeof cmd.args === 'function' ? cmd.args() : cmd.args;
     const argTok = trailingSpace ? '' : (tokens[1] || '');
     const match = opts.find((o: string) => o.toLowerCase().startsWith(argTok.toLowerCase()) && o.toLowerCase() !== argTok.toLowerCase());
@@ -552,7 +486,7 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
       const name = tokens[0].toLowerCase();
       const cmd = commands[name];
       const ctx = ctxFor();
-      if (cmd) {
+      if (Object.prototype.hasOwnProperty.call(commands, name)) {
         try { cmd.run(tokens.slice(1), ctx); }
         catch (e: any) { ctx.err('error: ' + e.message); }
       } else {
@@ -563,7 +497,7 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Tab') { e.preventDefault(); acceptCompletion(); return; }
+    if (e.key === 'Tab' && !e.shiftKey && completion) { e.preventDefault(); acceptCompletion(); return; }
     if (e.key === 'ArrowRight') {
       const el = e.target as HTMLInputElement;
       if (completion && el.selectionStart === input.length) { e.preventDefault(); acceptCompletion(); return; }
@@ -632,7 +566,11 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
           <ActiveGame onExit={() => setGame(null)} />
         </Suspense>
       ) : <>
-        <div className="term-body" ref={bodyRef} onMouseDown={(e) => { e.preventDefault(); focusEnd(); }}>
+        <div className="term-body" ref={bodyRef} onMouseDown={(e) => {
+          if (e.target instanceof Element && e.target.closest('a, button')) return;
+          e.preventDefault();
+          focusEnd();
+        }}>
           {lines.map((l, i) => {
             if (l.kind === 'node') return <div key={i}>{l.node}</div>;
             if (l.kind === 'cmd') return <div key={i} className="term-line cmd"><span className="ps">{l.path || '~/'} $</span> {l.text}</div>;
@@ -649,6 +587,9 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
               value={input}
               spellCheck={false}
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              enterKeyHint="go"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
               onMouseDown={(e) => { e.preventDefault(); focusEnd(); }}
@@ -660,6 +601,12 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
               </div>
             )}
           </div>
+          {completion && (
+            <button type="button" className="term-complete" aria-label={`Complete ${completion.full}`}
+              onMouseDown={e => e.preventDefault()} onClick={() => { acceptCompletion(); inputRef.current?.focus(); }}>
+              Tab
+            </button>
+          )}
         </div>
       </>}
     </div>

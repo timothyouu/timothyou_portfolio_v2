@@ -15,7 +15,6 @@ export default function TopBar({ current, goTo, setSettingsOpen }: Props) {
   return (
     <div className="topbar">
       <div className="brand">
-        <span className="dot"></span>
         <span>timothy_ou</span>
         <span style={{ color: 'var(--fg-dim)' }}>~/ portfolio</span>
       </div>

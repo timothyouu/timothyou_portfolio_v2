@@ -15,14 +15,96 @@ function setup() {
   return { api, ctx, commands }
 }
 
-test('help documents every implemented command, including aliases', () => {
+const essentials = ['help', 'ls', 'cd', 'open', 'whoami', 'resume', 'contact', 'clear', 'exit']
+
+const extras = ['theme', 'font', 'reveal', 'changelog', 'snake', 'tetris', 'etch']
+const eggs = ['sudo', 'rm', 'coffee', 'matcha', 'unmatcha', 'timmy', 'untimmy', 'disc', 'disconnect']
+const removed = ['pwd', 'projects', 'project', 'experience', 'gear', 'll', 'socials', 'github', 'linkedin', 'x', 'email', 'web', 'v1', 'v2', 'echo']
+
+test('the registry contains exactly the approved 27 commands and each menu has its own list', () => {
   const { commands, ctx } = setup()
-  commands.help.run([], ctx)
-  const { container } = render(ctx.node.mock.calls[0][0])
-  for (const [name, command] of Object.entries(commands)) {
-    const label = name + (command.usage ? ' ' + command.usage : '')
-    expect(Array.from(container.querySelectorAll('.k')).map((el) => el.textContent)).toContain(label)
+  expect(Object.keys(commands).sort()).toEqual([...essentials, ...extras, ...eggs, 'extras', 'egg'].sort())
+  for (const [name, expected] of Object.entries({ help: essentials, extras, egg: eggs })) {
+    commands[name].run([], ctx)
+    const { container } = render(ctx.node.mock.calls[0][0])
+    expect(Array.from(container.querySelectorAll('.k'), el => el.textContent?.split(' ')[0])).toEqual(expected)
+    expect(container.querySelectorAll('.v')).toHaveLength(expected.length)
+    expect(container).not.toHaveTextContent(/help more|extras|easter eggs/)
+    ctx.node.mockClear()
   }
+})
+
+test('only essential command names complete at root, with settings available in context', () => {
+  const { api, commands } = setup()
+  render(<Terminal open onClose={jest.fn()} api={api} />)
+  const input = screen.getByRole('textbox')
+  const type = (value: string) => fireEvent.change(input, { target: { value } })
+  const key = (key: string) => fireEvent.keyDown(input, { key })
+  for (const name of [...Object.keys(commands), ...removed]) {
+    if (name.length < 2) continue
+    const prefix = name.slice(0, -1)
+    type(prefix)
+    key('Tab')
+    const expected = essentials.find(candidate => candidate.startsWith(prefix)) || prefix
+    expect((input as HTMLInputElement).value.trim()).toBe(expected)
+  }
+  type('disc n')
+  key('Tab')
+  expect(input).toHaveValue('disc n')
+  type('wh')
+  fireEvent.click(screen.getByRole('button', { name: 'Complete whoami' }))
+  expect(input).toHaveValue('whoami')
+  type('cd settings')
+  key('Enter')
+  type('th')
+  key('Tab')
+  expect(input).toHaveValue('theme ')
+  type('cd ..')
+  key('Enter')
+  type('th')
+  key('Tab')
+  expect(input).toHaveValue('th')
+})
+
+test('removed commands give useful feedback and hidden commands still run', () => {
+  render(<Terminal open onClose={jest.fn()} api={setup().api} />)
+  const input = screen.getByRole('textbox')
+  for (const value of [...removed, 'sudo', 'coffee', 'rm']) {
+    fireEvent.change(input, { target: { value } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+  }
+  for (const name of removed) expect(screen.getByText('command not found: ' + name + ' — type help')).toBeInTheDocument()
+  expect(screen.getByText(/nice try/)).toBeInTheDocument()
+  expect(screen.getByText(/we use matcha/)).toBeInTheDocument()
+  expect(screen.getByText('absolutely not.')).toBeInTheDocument()
+})
+
+test('contact links use the shared destinations and preserve native pointer and keyboard behavior', () => {
+  render(<Terminal open onClose={jest.fn()} api={setup().api} />)
+  const input = screen.getByRole('textbox')
+  fireEvent.change(input, { target: { value: 'contact' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  for (const [name, href] of Object.entries({ Email: LINKS.email, GitHub: LINKS.github, LinkedIn: LINKS.linkedin, Website: LINKS.web, X: LINKS.x })) {
+    const link = screen.getByRole('link', { name })
+    expect(link).toHaveAttribute('href', href)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(fireEvent.mouseDown(link)).toBe(true)
+  }
+  expect(fireEvent.keyDown(input, { key: 'Tab', shiftKey: true })).toBe(true)
+})
+
+test('theme eggs toggle and reset, and both network spellings load the game', () => {
+  const { commands, ctx } = setup()
+  for (const [name, theme] of [['matcha', 'matcha'], ['timmy', 'lavender']]) {
+    commands[name].run([], ctx)
+    expect(document.body).toHaveClass(theme)
+    commands['un' + name].run([], ctx)
+    expect(document.body).not.toHaveClass(theme)
+  }
+  commands.disc.run(['network'], ctx)
+  commands.disconnect.run(['network'], ctx)
+  expect(ctx.node).toHaveBeenCalledTimes(2)
 })
 
 test('project listing follows current data and ls respects the projects directory', () => {
@@ -34,28 +116,26 @@ test('project listing follows current data and ls respects the projects director
   expect(container).not.toHaveTextContent('Recipe Assistant')
 })
 
-test('full project titles and slugs open the correct project and expose its current stack', () => {
+test('full project titles and slugs open the correct project', () => {
   const { commands, api, ctx } = setup()
   commands.open.run(["Ender's", 'Bench'], ctx)
   expect(api.openProject).toHaveBeenCalledWith("Ender's Bench")
   commands.open.run(['encore'], ctx)
   expect(api.openProject).toHaveBeenCalledWith('Encore')
-  commands.project.run(['enders-bench'], ctx)
-  expect(ctx.out).toHaveBeenCalledWith(expect.stringContaining('LoRA · vLLM · DGX Spark'))
   commands.open.run(['missing-project'], ctx)
   expect(ctx.err).toHaveBeenCalledWith(expect.stringContaining('no project'))
 })
 
-test('whoami and shortcuts reflect current roles and sections', () => {
+test('whoami and directories reflect current roles and sections', () => {
   const { commands, api, ctx } = setup()
   commands.whoami.run([], ctx)
   const { container } = render(ctx.node.mock.calls[0][0])
   expect(container).toHaveTextContent('openai product lab')
   expect(container).toHaveTextContent('fullyhacks director')
   expect(container).not.toHaveTextContent('student lab')
-  commands.experience.run([], ctx)
+  commands.cd.run(['experience'], ctx)
   expect(api.navigate).toHaveBeenCalledWith('about', 'experience')
-  commands.gear.run([], ctx)
+  commands.cd.run(['ram'], ctx)
   expect(api.navigate).toHaveBeenCalledWith('about', 'ram')
 })
 
@@ -191,5 +271,17 @@ test('tetris holds once per lock, swaps back and remembers its own high score', 
     expect(screen.getByLabelText('Empty hold slot')).toBeVisible()
   } finally {
     random.mockRestore()
+  }
+})
+
+test('programs and awards are listed and navigable under about', () => {
+  const { commands, api, ctx } = setup()
+  commands.ls.run([], ctx)
+  const { container } = render(ctx.node.mock.calls[0][0])
+  expect(container).toHaveTextContent('community programs awards ram')
+  for (const section of ['programs', 'awards']) {
+    commands.cd.run([section], ctx)
+    expect(api.navigate).toHaveBeenLastCalledWith('about', section)
+    expect(ctx.ok).toHaveBeenLastCalledWith('cd ~/about/' + section)
   }
 })
