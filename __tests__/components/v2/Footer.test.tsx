@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import Footer from '@/components/v2/Footer'
+import { render, screen, within } from '@testing-library/react'
+import Footer, { MountTam } from '@/components/v2/Footer'
 import { LINKS } from '@/data/v2/config'
 
 describe('v2/Footer', () => {
@@ -23,10 +23,23 @@ describe('v2/Footer', () => {
     expect(screen.getByText('email').closest('a')).toHaveAttribute('href', LINKS.email)
   })
 
-  it('webring has prev/next navigation', () => {
-    render(<Footer />)
-    expect(screen.getByLabelText('Previous site in webring')).toBeInTheDocument()
-    expect(screen.getByLabelText('Next site in webring')).toBeInTheDocument()
+  it('links only to the directory while membership is pending', () => {
+    render(<MountTam active={false} />)
+    const nav = within(screen.getByRole('navigation', { name: 'Mount Tam webring' }))
+    expect(nav.getAllByRole('link')).toHaveLength(1)
+    expect(nav.getByRole('link', { name: 'Mount Tam' })).toHaveAttribute('href', 'https://mount-tam.com/')
+  })
+
+  it('uses the approved slug and distinct directional routes in reading order', () => {
+    render(<MountTam active />)
+    const links = screen.getAllByRole('link')
+    expect(links.map(link => link.getAttribute('href'))).toEqual([
+      'https://mount-tam.com/prev/timothy-ou',
+      'https://mount-tam.com/',
+      'https://mount-tam.com/next/timothy-ou',
+    ])
+    expect(links[0]).toHaveAccessibleName('Previous site in Mount Tam webring')
+    expect(links[2]).toHaveAccessibleName('Next site in Mount Tam webring')
   })
 
   it('renders inside a footer element', () => {

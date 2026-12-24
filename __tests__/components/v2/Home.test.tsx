@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Home from '@/components/v2/Home'
 
 jest.mock('@/components/v2/TopBar', () => () => null)
@@ -50,7 +50,7 @@ test('both simulations appear together and Escape dismisses the preview', () => 
   expect(screen.queryByRole('img', { name: 'Ledger Street mockup' })).not.toBeInTheDocument()
 })
 
-test('opening a project fetches its cover while preview media waits for an interaction', () => {
+test('opening a project fetches its cover while preview media waits for an interaction', async () => {
   const button = openEncore()
   expect(screen.getByAltText('Encore product mockup')).toBeInTheDocument()
   expect(screen.queryByAltText('Through the glasses mockup')).not.toBeInTheDocument()
@@ -58,10 +58,23 @@ test('opening a project fetches its cover while preview media waits for an inter
   fireEvent.click(button)
   const preview = screen.getByAltText('Through the glasses mockup')
   expect(button).toHaveAttribute('data-preview', 'false')
-  fireEvent.error(preview)
-  expect(button).toHaveAttribute('data-preview', 'true')
+  fireEvent.load(preview)
+  await waitFor(() => expect(button).toHaveAttribute('data-preview', 'true'))
 
   fireEvent.click(button)
   expect(button).toHaveAttribute('data-preview', 'false')
   expect(screen.getByAltText('Through the glasses mockup')).toBe(preview)
+})
+
+test('a failed preview keeps the cover visible and can be retried', async () => {
+  const button = openEncore()
+  fireEvent.click(button)
+  fireEvent.error(screen.getByAltText('Through the glasses mockup'))
+  expect(button).toHaveAttribute('data-preview', 'false')
+  expect(button).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByAltText('Encore product mockup')).toBeInTheDocument()
+
+  fireEvent.click(button)
+  fireEvent.load(screen.getByAltText('Through the glasses mockup'))
+  await waitFor(() => expect(button).toHaveAttribute('data-preview', 'true'))
 })

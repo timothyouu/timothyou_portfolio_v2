@@ -87,15 +87,15 @@ export default function About({ goTo, setSettingsOpen, realistic = false }: Abou
         <div className="bio">
           <h1>hi, i'm timmy.</h1>
           <p>
-            I like building things end-to-end that solve a real problem and leave some kind of impact.
+            I like building things end-to-end that solve real problems and leave an impact.
             My interests span full-stack engineering, AI/ML, and product thinking.
           </p>
           <p className="muted">
-            Right now I'm deep in multi-agent orchestration and AI tooling, hitting hackathons,
+            Right now, I’m deep in multi-agent orchestration and AI tooling, hitting hackathons,
             and side-questing on whatever catches my attention that week.
           </p>
           <p className="muted">
-            I think the best software has a sense of humor. Usually 80% caffeinated with matcha.
+            Outside of coding, I enjoy meeting new people, exploring new places, and sharing my CS journey on LinkedIn to help others along the way.
           </p>
         </div>
         <div className="portrait">
@@ -169,11 +169,41 @@ export default function About({ goTo, setSettingsOpen, realistic = false }: Abou
             <div className="blurb">Open source workshops and marketing that got people to show up</div>
           </div>
           <div className="card">
-            <div className="role">Director &middot; Marketing &middot; Operations</div>
+            <div className="role">Director</div>
             <div className="org">FullyHacks, CSUF&apos;s annual hackathon</div>
-            <div className="blurb">Sponsorships, logistics, and the brand identity people remember</div>
+            <div className="blurb">Managing teams, finding sponsors, and making the hackathon happen.</div>
           </div>
         </div>
+      </section>
+
+      <section id="programs" className="about-section">
+        <h3>programs</h3>
+        <ul className="about-list">
+          <li>Break Through Tech AI</li>
+          <li>LPL Financial Sophomore Summit</li>
+          <li>Capital One Tech Summit</li>
+          <li>American Express Discovery Program</li>
+        </ul>
+      </section>
+
+      <section id="awards" className="about-section">
+        <h3>awards</h3>
+        <ul className="about-list">
+          <li>
+            <a href="https://spacetimedb.com/blog/cal-hacks-13-winners#joint-fourth-place-in-no-particular-order"
+              target="_blank" rel="noopener noreferrer">
+              <span>Cal Hacks 13.0 <span className="award-detail">Best Use of SpacetimeDB</span></span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://dxhub.calpoly.edu/ai-summer-camp-archive/2026-csu-ai-summer-camp-projects/"
+              target="_blank" rel="noopener noreferrer">
+              <span>CSU AI Summer Camp <span className="award-detail">2nd place overall</span></span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </li>
+        </ul>
       </section>
 
       {/* RAM */}

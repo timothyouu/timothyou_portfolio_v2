@@ -25,6 +25,13 @@ function ProjectImage({ project, image }: { project: HomeProject; image: string 
     setLoadedPreviews((loaded) => loaded.includes(src) ? loaded : [...loaded, src]);
   };
 
+  const dismissFailedPreview = () => {
+    setPreview(false);
+    setHovered(false);
+    setPreviewsRequested(false);
+    setLoadedPreviews([]);
+  };
+
   const previews = project.previews;
   if (!previews?.length) {
     return (
@@ -74,7 +81,7 @@ function ProjectImage({ project, image }: { project: HomeProject; image: string 
                 sizes={previews.length > 1 ? HALF_PREVIEW_SIZES : PROJECT_IMAGE_SIZES}
                 loading="eager"
                 onLoad={() => markPreviewLoaded(item.src)}
-                onError={() => markPreviewLoaded(item.src)}
+                onError={dismissFailedPreview}
               />
               <span className="project-preview-caption">{item.label}</span>
             </span>
@@ -121,7 +128,7 @@ export default function Home({ goTo, setSettingsOpen }: { goTo: (p: string) => v
       <section className="hero">
         <div className="eyebrow">portfolio / v{CURRENT_VERSION} / 2026</div>
         <h1>
-          Timothy<br />Ou<span className="caret"></span>
+          Timothy<br />Ou
         </h1>
         <div className="identity">
           a <em>full-stack engineer</em><br />&amp; <em>AI builder</em>.
