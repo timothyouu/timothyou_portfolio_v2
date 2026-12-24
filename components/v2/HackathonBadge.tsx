@@ -34,6 +34,8 @@ export default function HackathonBadge({ onOpenProject }: { onOpenProject: (titl
   }, [flipped])
 
   const flip = (event: MouseEvent) => {
+    // Just missing a project should not turn the list away.
+    if (flipped && event.target instanceof Element && !event.target.closest('.badge-flip, .badge-top')) return
     moveFocus.current = event.detail === 0
     setFlipped((side) => !side)
   }

@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
-import Footer, { MountTam } from '@/components/v2/Footer'
+import { render, screen } from '@testing-library/react'
+import Footer from '@/components/v2/Footer'
 import { LINKS } from '@/data/v2/config'
 
 describe('v2/Footer', () => {
@@ -23,25 +23,12 @@ describe('v2/Footer', () => {
     expect(screen.getByText('email').closest('a')).toHaveAttribute('href', LINKS.email)
   })
 
-  it('links only to the directory while membership is pending', () => {
+  it('wraps the copyright line in the webring arrows', () => {
     render(<Footer />)
-    const nav = within(screen.getByRole('navigation', { name: 'Mount Tam webring' }))
-    expect(nav.getByRole('button', { name: 'Previous site in Mount Tam webring' })).toBeDisabled()
-    expect(nav.getByRole('button', { name: 'Next site in Mount Tam webring' })).toBeDisabled()
-    expect(nav.getAllByRole('link')).toHaveLength(1)
-    expect(nav.getByRole('link', { name: 'Mount Tam' })).toHaveAttribute('href', 'https://mount-tam.com/')
-  })
-
-  it('uses supplied neighbour links in reading order', () => {
-    render(<MountTam neighbours={{ previous: 'https://previous.example/', next: 'https://next.example/' }} />)
-    const links = screen.getAllByRole('link')
-    expect(links.map(link => link.getAttribute('href'))).toEqual([
-      'https://previous.example/',
-      'https://mount-tam.com/',
-      'https://next.example/',
-    ])
-    expect(links[0]).toHaveAccessibleName('Previous site in Mount Tam webring')
-    expect(links[2]).toHaveAccessibleName('Next site in Mount Tam webring')
+    const ring = screen.getByText(/© 2026 Timothy Ou/).parentElement
+    expect(ring).toHaveTextContent(/^←© 2026 .*→$/)
+    expect(screen.getByRole('link', { name: 'Previous site in webring' })).toHaveAttribute('href', expect.stringMatching(/dir=prev$/))
+    expect(screen.getByRole('link', { name: 'Next site in webring' })).toHaveAttribute('href', expect.stringMatching(/dir=next$/))
   })
 
   it('renders inside a footer element', () => {

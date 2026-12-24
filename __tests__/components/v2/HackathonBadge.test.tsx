@@ -39,6 +39,18 @@ test('choosing a project reports it without flipping the badge', () => {
   expect(screen.getByText('hacker').closest('.badge-face')).toHaveAttribute('inert')
 })
 
+test('a click that just misses a project keeps the list showing', () => {
+  render(<HackathonBadge onOpenProject={jest.fn()} />)
+  fireEvent.click(screen.getByLabelText('Flip badge to see projects'))
+  const back = screen.getByText('projects').closest('.badge-face')
+  if (!back?.parentElement) throw new Error('The badge has no back')
+  fireEvent.click(back)
+  fireEvent.click(back.parentElement)
+  expect(back).not.toHaveAttribute('inert')
+  fireEvent.click(screen.getByLabelText('Flip badge to the front'))
+  expect(back).toHaveAttribute('inert')
+})
+
 test('a badge project opens in the list, even from the second page', () => {
   render(<Home goTo={jest.fn()} setSettingsOpen={jest.fn()} />)
   fireEvent.click(screen.getByLabelText('next projects'))

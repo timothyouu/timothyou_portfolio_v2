@@ -70,9 +70,9 @@ export const HOME_PROJECTS: HomeProject[] = [
   {
     n: '05', title: 'Figillion',
     blurb: 'Multiplayer Figma trivia game with timed prompts and a live leaderboard',
-    meta: ['react', 'typescript', 'tailwind', 'supabase', 'vercel', 'codex', 'claude-code'],
+    meta: ['react', 'typescript', 'tailwind', 'supabase'],
     ascii: '', label: 'Figillion start screen',
-    detail: 'Built with the Figma Campus Leader Social Team as the icebreaker for the Midyear All Hands, Figillion is a multiplayer trivia game inspired by Krillion. Players pick a FigPal and answer five timed Figma prompts, where rarer correct answers score deeper on a live leaderboard. A React frontend runs on Supabase, which keeps the clock and checks every answer server-side so the answers never ship to the browser.',
+    detail: 'Built with the Figma Campus Leader Social Team as the icebreaker for the Midyear All Hands. Players answer five timed Figma prompts, and rarer correct answers score deeper on a live leaderboard. Supabase keeps the clock and checks every answer server-side.',
     image: '/uploads/proj-figillion.webp',
     links: [
       { label: 'play it', url: 'https://figillion.vercel.app' },

@@ -5,7 +5,8 @@ const STRAP = 150
 const CARD_W = 204
 const CARD_H = 286
 const STEP = 1 / 120
-const DRAG_THRESHOLD = 5
+const DRAG_THRESHOLD = 8
+const TOUCH_DRAG_THRESHOLD = 14
 
 type Point = { x: number; y: number; px: number; py: number; weight: number }
 type Drag = { x: number; y: number; along: number; side: number; startX: number; startY: number; moved: boolean }
@@ -92,11 +93,14 @@ export function createBadgeMotion({ stage, card, turn, strap }: BadgeElements): 
   }
 
   function step(): void {
-    const breeze = drag ? 0 : 150 * Math.sin(time * 0.8) + 70 * Math.sin(time * 1.9 + 1)
+    // The project side comes to rest so its rows are easy to hit.
+    const calm = flipped && !drag
+    const breeze = drag || calm ? 0 : 150 * Math.sin(time * 0.8) + 70 * Math.sin(time * 1.9 + 1)
+    const keep = calm ? 0.955 : 0.9965
     for (const point of points) {
       if (!point.weight) continue
-      const vx = (point.x - point.px) * 0.9965
-      const vy = (point.y - point.py) * 0.9965
+      const vx = (point.x - point.px) * keep
+      const vy = (point.y - point.py) * keep
       point.px = point.x; point.py = point.y
       point.x += vx + (point === foot() ? breeze : 0) * STEP * STEP
       point.y += vy + 2600 * STEP * STEP
@@ -126,6 +130,8 @@ export function createBadgeMotion({ stage, card, turn, strap }: BadgeElements): 
     frameId = 0
     spare = Math.min(0.05, spare + (now - last) / 1000)
     last = now
+    // Hold still under a press, so it lands on the row it started on.
+    if (drag && !drag.moved) spare = 0
     while (spare >= STEP) { time += STEP; step(); spare -= STEP }
     draw()
     run()
@@ -168,15 +174,16 @@ export function createBadgeMotion({ stage, card, turn, strap }: BadgeElements): 
   card.addEventListener('pointermove', (event) => {
     if (drag) {
       Object.assign(drag, pointerPosition(event))
-      if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > DRAG_THRESHOLD) {
+      const threshold = event.pointerType === 'touch' ? TOUCH_DRAG_THRESHOLD : DRAG_THRESHOLD
+      if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > threshold) {
         // Capturing only once it is a drag leaves plain clicks on the buttons alone.
         drag.moved = dragged = true
         card.setPointerCapture?.(event.pointerId)
         card.classList.add('held')
       }
-    } else if (event.pointerType === 'mouse' && !still) {
+    } else if (event.pointerType === 'mouse' && !still && !flipped) {
       const box = card.getBoundingClientRect()
-      tiltGoal = ((event.clientX - box.left) / box.width - 0.5) * 22 * (flipped ? -1 : 1)
+      tiltGoal = ((event.clientX - box.left) / box.width - 0.5) * 22
     }
   }, { signal })
   card.addEventListener('pointerleave', () => { tiltGoal = 0 }, { signal })
@@ -211,6 +218,7 @@ export function createBadgeMotion({ stage, card, turn, strap }: BadgeElements): 
   return {
     setFlipped(next) {
       flipped = next
+      tiltGoal = 0
       if (still) { angle = next ? 180 : 0; draw() }
     },
     wasDragged: () => dragged,

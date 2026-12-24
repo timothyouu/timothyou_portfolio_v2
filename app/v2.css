@@ -224,7 +224,11 @@ body:has(> .shell) { overflow-x: clip; }
 .badge-role { margin-top: 4px; font-size: 11px; color: var(--fg-muted); }
 button.badge-flip { margin-top: auto; align-self: flex-end; padding: 4px 2px 0; font-size: 10px; color: var(--fg-muted); transition: color .28s var(--ease); }
 button.badge-flip:hover { color: var(--fg); }
-button.badge-row { display: grid; grid-template-columns: 1fr auto; padding: 6px 0; border-top: 1px solid var(--line-soft); line-height: 1.3; text-align: left; }
+/* Rows share the whole back, edge to edge, so there are no gaps to miss into. */
+button.badge-row { flex: 1; display: grid; grid-template-columns: 1fr auto; align-content: center; margin-inline: -12px; padding: 0 12px; border-top: 1px solid var(--line-soft); line-height: 1.3; text-align: left; transition: background .18s var(--ease); }
+button.badge-row:is(:hover, :focus-visible) { background: var(--bg-soft); }
+button.badge-row:focus-visible { outline-offset: -2px; }
+.badge-back button.badge-flip { margin-top: 0; padding-top: 8px; }
 .badge-row span, .badge-row em { font-size: 9.5px; font-style: normal; color: var(--fg-muted); }
 .badge-row strong { grid-column: 1 / -1; justify-self: start; font-size: 10.5px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; background: linear-gradient(var(--fg), var(--fg)) 0 100% / 0 1px no-repeat; transition: background-size .28s var(--ease); }
 .badge-row:hover strong { background-size: 100% 1px; }
@@ -404,23 +408,15 @@ button.badge-row { display: grid; grid-template-columns: 1fr auto; padding: 6px 
 }
 .foot .socials { display: flex; gap: 18px; }
 .foot .socials a:hover { color: var(--fg); }
-.foot .webring button:disabled {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  color: var(--fg-dim);
-  cursor: default;
-}
-.foot .foot-info, .foot .webring { display: flex; align-items: center; gap: 12px; }
+.foot .webring { display: flex; align-items: center; gap: 12px; }
 .foot .webring a {
   display: grid;
   place-items: center;
   min-width: 28px;
   min-height: 28px;
-  color: var(--fg);
+  color: var(--fg-dim);
 }
-.foot .webring a:hover { text-decoration: underline; }
+.foot .webring a:hover { color: var(--fg); }
 .foot .webring a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* ---- Version toggle (bottom-left fixed) ---- */
@@ -1139,7 +1135,7 @@ button.term-complete { display: none; }
     text-align: center;
     gap: 14px;
   }
-  .foot .foot-info { flex-direction: column; gap: 6px; }
+  .foot .webring { justify-content: center; }
   .foot .socials { justify-content: center; }
 
   /* Expanded project: paragraph drops below the image instead of beside it */
