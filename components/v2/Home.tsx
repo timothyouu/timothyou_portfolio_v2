@@ -10,7 +10,7 @@ import TopBar from './TopBar'
 import Footer from './Footer'
 import HackathonBadge from './HackathonBadge'
 import { scrollToElement } from '@/lib/utils'
-import { glideToRow, holdRow } from '@/lib/v2/motion'
+import { glideToRow } from '@/lib/v2/motion'
 
 const PAGE_SIZE = 5;
 const FOLD_MS = 500;
@@ -119,7 +119,7 @@ function ProjectDetail({ project: p }: { project: HomeProject }) {
   );
 }
 
-type ProjectRowProps = { project: HomeProject; index: number; expanded: boolean; onToggle: (row: HTMLElement) => void };
+type ProjectRowProps = { project: HomeProject; index: number; expanded: boolean; onToggle: () => void };
 
 function ProjectRow({ project: p, index, expanded, onToggle }: ProjectRowProps) {
   // Details stay mounted while the row folds shut, then leave the page.
@@ -138,11 +138,11 @@ function ProjectRow({ project: p, index, expanded, onToggle }: ProjectRowProps) 
       role="group"
       tabIndex={0}
       aria-label={`${p.title}, press Enter for details`}
-      onClick={(e) => onToggle(e.currentTarget)}
+      onClick={onToggle}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
         e.preventDefault();
-        onToggle(e.currentTarget);
+        onToggle();
       }}>
       <div className="project-num">{p.n}</div>
       <div className="project-title">
@@ -179,10 +179,9 @@ export default function Home({ goTo, setSettingsOpen }: { goTo: (p: string) => v
     setOpen(null);
   };
 
-  const toggle = (i: number, row: HTMLElement) => {
-    // When the row above folds shut, keep the clicked one under the pointer.
-    if (open !== null && open < i) holdRow(row, row.getBoundingClientRect().top);
+  const toggle = (i: number) => {
     setOpen(open === i ? null : i);
+    if (open !== i) setTarget({ row: i });
   };
 
   const openFromBadge = (title: string) => {
@@ -262,7 +261,7 @@ export default function Home({ goTo, setSettingsOpen }: { goTo: (p: string) => v
         </div>
         <div className="projects" ref={list} data-turned={turned}>
           {pageProjects.map((p, i) => (
-            <ProjectRow key={p.n} project={p} index={i} expanded={open === i} onToggle={(row) => toggle(i, row)} />
+            <ProjectRow key={p.n} project={p} index={i} expanded={open === i} onToggle={() => toggle(i)} />
           ))}
         </div>
       </section>

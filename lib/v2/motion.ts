@@ -25,20 +25,18 @@ function follow(ms: number, scrollTopAt: (progress: number) => number): void {
     if (progress < 1) requestAnimationFrame(step)
     else stop()
   }
-  requestAnimationFrame(step)
+  step(start) // right away, so the first painted frame is already in place
 }
 
-/** Keep a row where it was on screen while something above it collapses. */
-export function holdRow(row: HTMLElement, top: number): void {
-  follow(prefersReducedMotion() ? 0 : 520, () => window.scrollY + row.getBoundingClientRect().top - top)
-}
-
-/** Glide to a row that is still unfolding, aiming at its live position. */
+/**
+ * Glide a row to `gap` px below the top of the window. This eases where the row
+ * sits on screen, so rows folding or unfolding above it never make it jump.
+ */
 export function glideToRow(row: HTMLElement, gap: number): void {
-  const from = window.scrollY
+  const from = row.getBoundingClientRect().top
   follow(prefersReducedMotion() ? 0 : 720, (p) => {
     const eased = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2
-    return from + (row.getBoundingClientRect().top + window.scrollY - gap - from) * eased
+    return window.scrollY + row.getBoundingClientRect().top - (from + (gap - from) * eased)
   })
 }
 

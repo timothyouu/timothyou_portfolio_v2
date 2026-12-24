@@ -1135,11 +1135,17 @@ button.term-complete { display: none; }
     text-align: center;
     gap: 14px;
   }
-  .foot .webring { justify-content: center; }
+  .foot .webring { justify-content: center; flex-wrap: wrap; row-gap: 0; }
   .foot .socials { justify-content: center; }
 
   /* Expanded project: paragraph drops below the image instead of beside it */
   .project-detail { grid-template-columns: 1fr; }
+}
+
+/* On phones the "built with" note takes its own line, without the dot. */
+@media (max-width: 480px) {
+  .foot-made { flex-basis: 100%; }
+  .foot-made span { display: none; }
 }
 
 /* Image previews preserve the card footprint and work with click/keyboard too. */

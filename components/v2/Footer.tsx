@@ -7,8 +7,9 @@ export default function Footer() {
     <footer className="foot">
       <div className="webring">
         <a href="https://webring-1.vercel.app/?from=timothyouu&dir=prev" aria-label="Previous site in webring">←</a>
-        <span>© 2026 Timothy Ou · built with matcha & love</span>
+        <span>© 2026 Timothy Ou</span>
         <a href="https://webring-1.vercel.app/?from=timothyouu&dir=next" aria-label="Next site in webring">→</a>
+        <span className="foot-made"><span>· </span>built with matcha & love</span>
       </div>
       <div className="socials">
         <a href={LINKS.github} target="_blank" rel="noopener">github</a>

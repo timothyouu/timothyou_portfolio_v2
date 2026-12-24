@@ -23,10 +23,10 @@ describe('v2/Footer', () => {
     expect(screen.getByText('email').closest('a')).toHaveAttribute('href', LINKS.email)
   })
 
-  it('wraps the copyright line in the webring arrows', () => {
+  it('puts the webring arrows around the name only', () => {
     render(<Footer />)
     const ring = screen.getByText(/© 2026 Timothy Ou/).parentElement
-    expect(ring).toHaveTextContent(/^←© 2026 .*→$/)
+    expect(ring).toHaveTextContent(/^←© 2026 Timothy Ou→· built with matcha & love$/)
     expect(screen.getByRole('link', { name: 'Previous site in webring' })).toHaveAttribute('href', expect.stringMatching(/dir=prev$/))
     expect(screen.getByRole('link', { name: 'Next site in webring' })).toHaveAttribute('href', expect.stringMatching(/dir=next$/))
   })
