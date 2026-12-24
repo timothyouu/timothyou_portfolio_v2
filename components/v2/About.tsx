@@ -176,16 +176,6 @@ export default function About({ goTo, setSettingsOpen, realistic = false }: Abou
         </div>
       </section>
 
-      <section id="programs" className="about-section">
-        <h3>programs</h3>
-        <ul className="about-list">
-          <li>Break Through Tech AI</li>
-          <li>LPL Financial Sophomore Summit</li>
-          <li>Capital One Tech Summit</li>
-          <li>American Express Discovery Program</li>
-        </ul>
-      </section>
-
       <section id="awards" className="about-section">
         <h3>awards</h3>
         <ul className="about-list">

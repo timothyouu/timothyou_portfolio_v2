@@ -24,19 +24,21 @@ describe('v2/Footer', () => {
   })
 
   it('links only to the directory while membership is pending', () => {
-    render(<MountTam active={false} />)
+    render(<Footer />)
     const nav = within(screen.getByRole('navigation', { name: 'Mount Tam webring' }))
+    expect(nav.getByRole('button', { name: 'Previous site in Mount Tam webring' })).toBeDisabled()
+    expect(nav.getByRole('button', { name: 'Next site in Mount Tam webring' })).toBeDisabled()
     expect(nav.getAllByRole('link')).toHaveLength(1)
     expect(nav.getByRole('link', { name: 'Mount Tam' })).toHaveAttribute('href', 'https://mount-tam.com/')
   })
 
-  it('uses the approved slug and distinct directional routes in reading order', () => {
-    render(<MountTam active />)
+  it('uses supplied neighbour links in reading order', () => {
+    render(<MountTam neighbours={{ previous: 'https://previous.example/', next: 'https://next.example/' }} />)
     const links = screen.getAllByRole('link')
     expect(links.map(link => link.getAttribute('href'))).toEqual([
-      'https://mount-tam.com/prev/timothy-ou',
+      'https://previous.example/',
       'https://mount-tam.com/',
-      'https://mount-tam.com/next/timothy-ou',
+      'https://next.example/',
     ])
     expect(links[0]).toHaveAccessibleName('Previous site in Mount Tam webring')
     expect(links[2]).toHaveAccessibleName('Next site in Mount Tam webring')

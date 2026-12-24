@@ -352,7 +352,15 @@ body:is(.v2, :has(> .shell)) ::selection { background: var(--fg); color: var(--b
 }
 .foot .socials { display: flex; gap: 18px; }
 .foot .socials a:hover { color: var(--fg); }
-.foot .webring { display: flex; align-items: center; gap: 12px; }
+.foot .webring button:disabled {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--fg-dim);
+  cursor: default;
+}
+.foot .foot-info, .foot .webring { display: flex; align-items: center; gap: 12px; }
 .foot .webring a {
   display: grid;
   place-items: center;
@@ -581,10 +589,10 @@ body.dark .braille-frame :is(.ascii-original, .braille-art) { filter: invert(1);
 .community .card .org { font-size: 12px; color: var(--fg-muted); }
 .community .card .blurb { font-size: 12px; color: var(--fg-muted); margin-top: 6px; line-height: 1.6; }
 
-/* Programs and awards */
+/* Awards */
 .about-list { margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; line-height: 1.5; }
 .about-list li + li { border-top: 1px solid var(--line-soft); }
-#programs li, .about-list a { padding: 14px 0; }
+.about-list a { padding: 14px 0; }
 .about-list a { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .about-list a:hover, .about-list a:focus-visible { background: var(--bg-soft); }
 .about-list a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -1067,14 +1075,14 @@ button.term-complete { display: none; }
      align-self:center for the desktop row — !important beats the inline style) */
   .nav a, .nav .theme-toggle { align-self: flex-start !important; }
 
-  /* Footer stacks centered: copyright, webring and socials */
+  /* Footer stacks centered: webring, copyright and socials */
   .foot {
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: 14px;
   }
-  .foot .webring { justify-content: center; }
+  .foot .foot-info { flex-direction: column; gap: 6px; }
   .foot .socials { justify-content: center; }
 
   /* Expanded project: paragraph drops below the image instead of beside it */

@@ -274,14 +274,14 @@ test('tetris holds once per lock, swaps back and remembers its own high score', 
   }
 })
 
-test('programs and awards are listed and navigable under about', () => {
+test('about lists and routes to awards without programs', () => {
   const { commands, api, ctx } = setup()
   commands.ls.run([], ctx)
   const { container } = render(ctx.node.mock.calls[0][0])
-  expect(container).toHaveTextContent('community programs awards ram')
-  for (const section of ['programs', 'awards']) {
-    commands.cd.run([section], ctx)
-    expect(api.navigate).toHaveBeenLastCalledWith('about', section)
-    expect(ctx.ok).toHaveBeenLastCalledWith('cd ~/about/' + section)
-  }
+  expect(container).toHaveTextContent('community awards ram')
+  commands.cd.run(['programs'], ctx)
+  expect(api.navigate).not.toHaveBeenCalled()
+  commands.cd.run(['awards'], ctx)
+  expect(api.navigate).toHaveBeenLastCalledWith('about', 'awards')
+  expect(ctx.ok).toHaveBeenLastCalledWith('cd ~/about/awards')
 })
