@@ -5,17 +5,11 @@ jest.mock('@/components/v2/BrailleImage', () => () => null)
 jest.mock('@/components/v2/TopBar', () => () => null)
 jest.mock('@/components/v2/Footer', () => () => null)
 
-test('programs and linked awards follow community in display order', () => {
+test('linked awards follow community in display order', () => {
   const { container } = render(<About goTo={jest.fn()} setSettingsOpen={jest.fn()} />)
-  const programs = container.querySelector<HTMLElement>('#community + #programs')!
-  const awards = container.querySelector<HTMLElement>('#programs + #awards')!
+  expect(container.querySelector('#programs')).toBeNull()
+  const awards = container.querySelector<HTMLElement>('#community + #awards')!
   expect(container.querySelector('#awards + #ram')).toBeInTheDocument()
-  expect(within(programs).getAllByRole('listitem').map(item => item.textContent)).toEqual([
-    'Break Through Tech AI',
-    'LPL Financial Sophomore Summit',
-    'Capital One Tech Summit',
-    'American Express Discovery Program',
-  ])
   const links = within(awards).getAllByRole('link')
   expect(links).toHaveLength(2)
   expect(links[0]).toHaveAccessibleName('Cal Hacks 13.0 Best Use of SpacetimeDB')

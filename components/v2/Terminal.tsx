@@ -113,7 +113,6 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
     projects:   { page: 'home', id: 'projects' },
     experience: { page: 'about', id: 'experience' },
     community:  { page: 'about', id: 'community' },
-    programs:   { page: 'about', id: 'programs' },
     awards:     { page: 'about', id: 'awards' },
     ram:        { page: 'about', id: 'ram' },
     lore:       { page: 'about', id: 'lore' },
@@ -170,7 +169,7 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
         // navigate destinations
         const d = DESTS[dest];
         if (!d) return ctx.err(`cd: no such directory: ${dest} — run ls`);
-        const subDirs = ['experience', 'community', 'programs', 'awards', 'ram', 'lore'];
+        const subDirs = ['experience', 'community', 'awards', 'ram', 'lore'];
         const newPath = dest === 'home' ? [] : subDirs.includes(dest) ? ['about', dest] : [dest];
         setNavPath(newPath);
         api.navigate(d.page, d.id);
@@ -217,7 +216,7 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
           <div className="term-block">
             <div className="term-line out"><span className="accent">home/</span></div>
             <div className="term-line out"><span className="accent">about/</span></div>
-            <div className="term-line out" style={{ paddingLeft: 18, color: 'var(--fg-muted)' }}>experience  community  programs  awards  ram  lore</div>
+            <div className="term-line out" style={{ paddingLeft: 18, color: 'var(--fg-muted)' }}>experience  community  awards  ram  lore</div>
             <div className="term-line out"><span className="accent">projects/</span> <span style={{ color: 'var(--fg-dim)' }}>({projects.length} items &mdash; ls projects)</span></div>
             <div className="term-line out"><span className="accent">settings/</span> <span style={{ color: 'var(--fg-dim)' }}>appearance &amp; tweaks</span></div>
             <div className="term-line out" style={{ marginTop: 6, color: 'var(--fg-dim)' }}>cd into any of these</div>
