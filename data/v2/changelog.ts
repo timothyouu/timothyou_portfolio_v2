@@ -8,6 +8,19 @@ export type ChangelogEntry = {
 // site version is just a matter of adding a new entry here.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.1.0',
+    date: '2026-12-24',
+    changes: [
+      'added a draggable hackathon badge to the homepage. flip it over to open a project',
+      'added Figillion, a multiplayer Figma trivia game, and noted that Tenet was built at LA Hacks 2026',
+      "kept Ender's Bench and Encore previews in landscape as the images load",
+      'projects now scroll into view as they open, with smoother transitions that respect reduced motion',
+      'updated my bio and FullyHacks director role, and added links to my Cal Hacks and CSU AI Summer Camp awards',
+      'trimmed terminal help and autocomplete to nine essentials and made contact links clickable',
+      'removed the blinking cursor beside my name and put the webring arrows on either side of my name in the footer',
+    ],
+  },
+  {
     version: '2.0.6',
     date: '2026-11-05',
     changes: [
