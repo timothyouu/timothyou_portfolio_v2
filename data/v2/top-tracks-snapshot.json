@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-23",
+  "date": "2026-12-24",
   "tracks": [
     {
       "name": "Casual",
       "artist": "Chappell Roan"
     },
     {
-      "name": "Bags",
-      "artist": "Clairo"
-    },
-    {
-      "name": "I know it won't work",
-      "artist": "Gracie Abrams"
-    },
-    {
       "name": "I Love You, I'm Sorry",
       "artist": "Gracie Abrams"
     },
     {
-      "name": "cigarette smoke",
-      "artist": "Olivia Rodrigo"
+      "name": "Stop the Wedding!",
+      "artist": "Ashe"
+    },
+    {
+      "name": "TV",
+      "artist": "Billie Eilish"
+    },
+    {
+      "name": "Bags",
+      "artist": "Clairo"
     }
   ]
 }
