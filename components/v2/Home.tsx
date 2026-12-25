@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, type CSSProperties } from 'react'
+import { useState, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import Image from 'next/image'
 import { HOME_PROJECTS, type HomeProject } from '@/data/v2/projects'
 import { LINKS } from '@/data/v2/config'
@@ -160,7 +160,7 @@ function ProjectRow({ project: p, index, expanded, onToggle }: ProjectRowProps) 
   );
 }
 
-export default function Home({ goTo, setSettingsOpen }: { goTo: (p: string) => void; setSettingsOpen: (fn: (o: boolean) => boolean) => void }) {
+export default function Home({ goTo, setSettingsOpen, lights }: { goTo: (p: string) => void; setSettingsOpen: (fn: (o: boolean) => boolean) => void; lights?: ReactNode }) {
   const [open, setOpen] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const [turned, setTurned] = useState<'next' | 'prev' | undefined>();
@@ -215,7 +215,7 @@ export default function Home({ goTo, setSettingsOpen }: { goTo: (p: string) => v
 
   return (
     <div className="shell">
-      <TopBar current="home" goTo={goTo} setSettingsOpen={setSettingsOpen} />
+      <TopBar current="home" goTo={goTo} setSettingsOpen={setSettingsOpen} lights={lights} />
 
       <section className="hero">
         <div className="eyebrow">portfolio / v{CURRENT_VERSION} / 2026</div>

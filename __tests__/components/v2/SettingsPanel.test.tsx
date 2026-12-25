@@ -50,15 +50,15 @@ describe('v2/SettingsPanel', () => {
     expect(setTweak).toHaveBeenCalledWith('theme', 'dark')
   })
 
-  it('offers the snow switch only in season', async () => {
+  it.each(['snow', 'lights'] as const)('offers the %s switch only in season', async (name) => {
     const setTweak = jest.fn()
     const { rerender } = render(<SettingsPanel {...defaultProps} setTweak={setTweak} />)
-    expect(screen.queryByText('snow')).not.toBeInTheDocument()
+    expect(screen.queryByText(name)).not.toBeInTheDocument()
 
-    rerender(<SettingsPanel {...defaultProps} setTweak={setTweak} snowSeason />)
-    expect(screen.getByLabelText('snow on')).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.setup().click(screen.getByLabelText('snow off'))
-    expect(setTweak).toHaveBeenCalledWith('snow', false)
+    rerender(<SettingsPanel {...defaultProps} setTweak={setTweak} holidaySeason />)
+    expect(screen.getByLabelText(`${name} on`)).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.setup().click(screen.getByLabelText(`${name} off`))
+    expect(setTweak).toHaveBeenCalledWith(name, false)
   })
 
   it('calls onClose when close button is clicked', async () => {

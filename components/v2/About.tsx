@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import type { Track } from '@/data/v2/config'
 import topTracksData from '@/data/v2/top-tracks.json'
@@ -75,12 +76,13 @@ type AboutProps = {
   goTo: (page: string) => void
   setSettingsOpen: (toggle: (open: boolean) => boolean) => void
   realistic?: boolean
+  lights?: ReactNode
 }
 
-export default function About({ goTo, setSettingsOpen, realistic = false }: AboutProps) {
+export default function About({ goTo, setSettingsOpen, realistic = false, lights }: AboutProps) {
   return (
     <div className="shell">
-      <TopBar current="about" goTo={goTo} setSettingsOpen={setSettingsOpen} />
+      <TopBar current="about" goTo={goTo} setSettingsOpen={setSettingsOpen} lights={lights} />
 
       {/* HI */}
       <section id="about-top" className="about-section about-hi">
