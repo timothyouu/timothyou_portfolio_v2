@@ -7,7 +7,6 @@ import topTracksData from '@/data/v2/top-tracks.json'
 import { fetchStoredTopTracks } from '@/lib/v2/top-tracks'
 import BrailleImage from './BrailleImage'
 import TopBar from './TopBar'
-import Footer from './Footer'
 import { titleCase } from '@/lib/utils'
 
 const FALLBACK_TOP_TRACKS = topTracksData as Track[]
@@ -81,7 +80,7 @@ type AboutProps = {
 
 export default function About({ goTo, setSettingsOpen, realistic = false, lights }: AboutProps) {
   return (
-    <div className="shell">
+    <>
       <TopBar current="about" goTo={goTo} setSettingsOpen={setSettingsOpen} lights={lights} />
 
       {/* HI */}
@@ -242,8 +241,6 @@ export default function About({ goTo, setSettingsOpen, realistic = false, lights
           ))}
         </div>
       </section>
-
-      <Footer />
-    </div>);
+    </>);
 
 }

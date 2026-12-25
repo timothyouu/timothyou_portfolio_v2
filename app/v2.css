@@ -424,16 +424,29 @@ button.badge-row:focus-visible { outline-offset: -2px; }
 }
 .foot .socials { display: flex; gap: 18px; }
 .foot .socials a:hover { color: var(--fg); }
-.foot .webring { display: flex; align-items: center; gap: 12px; }
-.foot .webring a {
+.foot-info { display: flex; align-items: center; gap: 14px; }
+.foot [data-webring="mount-tam"] {
+  --webring-size: 1rem;
+  --webring-color: var(--fg-muted);
+  --webring-accent: var(--fg);
+  --webring-fog: var(--bg);
+  min-width: 140px;
+}
+/* The artwork reserves sky above the ridge for the sunrise. */
+@media (min-width: 761px) {
+  .foot [data-webring="mount-tam"] { transform: translateY(calc(-.425 * var(--webring-size))); }
+  .ring-fallback { transform: translateY(calc(.425 * var(--webring-size))); }
+}
+.ring-fallback { display: flex; align-items: center; justify-content: center; color: var(--webring-color); }
+.ring-fallback a {
   display: grid;
   place-items: center;
-  min-width: 28px;
-  min-height: 28px;
-  color: var(--fg-dim);
+  min-width: 36px;
+  min-height: 40px;
 }
-.foot .webring a:hover { color: var(--fg); }
-.foot .webring a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.ring-fallback a[aria-label] { font-size: 20px; }
+.foot .ring-fallback a:hover { color: var(--webring-accent); }
+.foot .ring-fallback a:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 
 /* ---- Version toggle (bottom-left fixed) ---- */
 .vtoggle {
@@ -1150,16 +1163,21 @@ button.term-complete { display: none; }
     text-align: center;
     gap: 14px;
   }
-  .foot .webring { justify-content: center; flex-wrap: wrap; row-gap: 0; }
+  .foot-info { flex-direction: column; gap: 6px; }
   .foot .socials { justify-content: center; }
 
   /* Expanded project: paragraph drops below the image instead of beside it */
   .project-detail { grid-template-columns: 1fr; }
 }
 
+@media (pointer: coarse), (max-width: 760px) {
+  .foot [data-webring="mount-tam"] { --webring-size: 1.25rem; }
+  .ring-fallback a { min-width: 44px; min-height: 50px; }
+}
+
 /* On phones the "built with" note takes its own line, without the dot. */
 @media (max-width: 480px) {
-  .foot-made { flex-basis: 100%; }
+  .foot-made { display: block; }
   .foot-made span { display: none; }
 }
 

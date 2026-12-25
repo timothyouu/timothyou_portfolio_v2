@@ -7,7 +7,6 @@ import { LINKS } from '@/data/v2/config'
 import { CURRENT_VERSION } from '@/data/v2/changelog'
 import AsciiImage from './AsciiImage'
 import TopBar from './TopBar'
-import Footer from './Footer'
 import HackathonBadge from './HackathonBadge'
 import { scrollToElement } from '@/lib/utils'
 import { glideToRow } from '@/lib/v2/motion'
@@ -214,7 +213,7 @@ export default function Home({ goTo, setSettingsOpen, lights }: { goTo: (p: stri
   }, []);
 
   return (
-    <div className="shell">
+    <>
       <TopBar current="home" goTo={goTo} setSettingsOpen={setSettingsOpen} lights={lights} />
 
       <section className="hero">
@@ -265,7 +264,5 @@ export default function Home({ goTo, setSettingsOpen, lights }: { goTo: (p: stri
           ))}
         </div>
       </section>
-
-      <Footer />
-    </div>);
+    </>);
 }

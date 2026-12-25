@@ -4,6 +4,7 @@ import { lazy, Suspense, useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTweaks, type Tweaks } from './useTweaks'
 import Home from './Home'
+import Footer from './Footer'
 import About from './About'
 import type { TerminalApi } from './Terminal'
 import VersionToggle from './VersionToggle'
@@ -182,9 +183,15 @@ export default function TerminalPortfolio() {
           <Snow />
         </Suspense>
       )}
-      {version === 'v1' ? null : page === 'about'
-        ? <About goTo={setPage} setSettingsOpen={setSettingsOpen} lights={lights} realistic={t.hoverReveal !== 'ascii'} />
-        : <Home goTo={setPage} setSettingsOpen={setSettingsOpen} lights={lights} />}
+      {version !== 'v1' && (
+        <div className="shell">
+          {page === 'about'
+            ? <About goTo={setPage} setSettingsOpen={setSettingsOpen} lights={lights} realistic={t.hoverReveal !== 'ascii'} />
+            : <Home goTo={setPage} setSettingsOpen={setSettingsOpen} lights={lights} />}
+          {/* Mount Tam scans once. Keep its host attached when switching pages. */}
+          <Footer />
+        </div>
+      )}
       <VersionToggle version={version} setVersion={setVersion} />
       {version !== 'v1' && (
         <div className="bottom-buttons">
