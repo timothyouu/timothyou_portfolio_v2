@@ -50,6 +50,17 @@ describe('v2/SettingsPanel', () => {
     expect(setTweak).toHaveBeenCalledWith('theme', 'dark')
   })
 
+  it('offers the snow switch only in season', async () => {
+    const setTweak = jest.fn()
+    const { rerender } = render(<SettingsPanel {...defaultProps} setTweak={setTweak} />)
+    expect(screen.queryByText('snow')).not.toBeInTheDocument()
+
+    rerender(<SettingsPanel {...defaultProps} setTweak={setTweak} snowSeason />)
+    expect(screen.getByLabelText('snow on')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.setup().click(screen.getByLabelText('snow off'))
+    expect(setTweak).toHaveBeenCalledWith('snow', false)
+  })
+
   it('calls onClose when close button is clicked', async () => {
     const onClose = jest.fn()
     render(<SettingsPanel {...defaultProps} onClose={onClose} />)

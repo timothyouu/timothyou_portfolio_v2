@@ -8,9 +8,11 @@ import About from './About'
 import type { TerminalApi } from './Terminal'
 import VersionToggle from './VersionToggle'
 import { scrollToElement } from '@/lib/utils'
+import { isSnowSeason } from '@/lib/v2/season'
 
 const Terminal = lazy(() => import('./Terminal'))
 const SettingsPanel = lazy(() => import('./SettingsPanel'))
+const Snow = lazy(() => import('./Snow'))
 
 type TerminalState = 'unopened' | 'open' | 'closed'
 type Navigation =
@@ -70,6 +72,10 @@ export default function TerminalPortfolio() {
 
   const [terminalState, setTerminalState] = useState<TerminalState>('unopened')
   const [settingsOpen, setSettingsOpen] = useState(false)
+
+  // The date is checked after mount because the page itself is prerendered.
+  const [snowSeason, setSnowSeason] = useState(false)
+  useEffect(() => setSnowSeason(isSnowSeason()), [])
 
   // Navigate to v1 when version switches
   const router = useRouter()
@@ -168,6 +174,11 @@ export default function TerminalPortfolio() {
 
   return (
     <>
+      {snowSeason && t.snow && version !== 'v1' && (
+        <Suspense fallback={null}>
+          <Snow />
+        </Suspense>
+      )}
       {version === 'v1' ? null : page === 'about'
         ? <About goTo={setPage} setSettingsOpen={setSettingsOpen} realistic={t.hoverReveal !== 'ascii'} />
         : <Home goTo={setPage} setSettingsOpen={setSettingsOpen} />}
@@ -183,7 +194,7 @@ export default function TerminalPortfolio() {
       )}
       {settingsOpen && (
         <Suspense fallback={null}>
-          <SettingsPanel t={t} setTweak={setTweak} onClose={() => setSettingsOpen(false)} />
+          <SettingsPanel t={t} snowSeason={snowSeason} setTweak={setTweak} onClose={() => setSettingsOpen(false)} />
         </Suspense>
       )}
       {terminalState !== 'unopened' && (
