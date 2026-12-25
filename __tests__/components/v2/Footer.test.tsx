@@ -27,8 +27,8 @@ describe('v2/Footer', () => {
     render(<Footer />)
     const ring = screen.getByText(/© 2026 Timothy Ou/).parentElement
     expect(ring).toHaveTextContent(/^←© 2026 Timothy Ou→· built with matcha & love$/)
-    expect(screen.getByRole('link', { name: 'Previous site in webring' })).toHaveAttribute('href', expect.stringMatching(/dir=prev$/))
-    expect(screen.getByRole('link', { name: 'Next site in webring' })).toHaveAttribute('href', expect.stringMatching(/dir=next$/))
+    expect(screen.getByRole('link', { name: 'Previous site in Mount Tam webring' })).toHaveAttribute('href', 'https://mount-tam.com/prev/timothy-ou')
+    expect(screen.getByRole('link', { name: 'Next site in Mount Tam webring' })).toHaveAttribute('href', 'https://mount-tam.com/next/timothy-ou')
   })
 
   it('renders inside a footer element', () => {
