@@ -606,7 +606,6 @@ button.badge-row:focus-visible { outline-offset: -2px; }
 .braille-frame :is(.ascii-original, .braille-art, .braille-photo) { transition: opacity .18s ease; }
 .braille-frame .ascii-original { position: absolute; inset: 0; width: 100%; height: 100%; }
 .braille-frame :is(.ascii-original, .braille-art) { object-fit: contain; background: #fff; }
-body.dark .braille-frame :is(.ascii-original, .braille-art) { filter: invert(1); }
 .braille-frame .braille-photo { object-fit: cover; opacity: 0; }
 .braille-frame[data-photo-visible=true] :is(.ascii-original, .braille-art) { opacity: 0; }
 .braille-frame[data-photo-visible=true] .braille-photo { opacity: 1; }
