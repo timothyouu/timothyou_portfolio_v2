@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { climate } from '@/lib/v2/climate'
 
-type Flake = { x: number; y: number; depth: number; phase: number }
+type Flake = { x: number; y: number; depth: number; phase: number; melt: number }
 
 const AREA_PER_FLAKE = 20_000
 const MAX_FLAKES = 80
@@ -43,6 +44,7 @@ export default function Snow() {
         y: Math.random() * h,
         depth: Math.random(),
         phase: Math.random() * Math.PI * 2,
+        melt: 0,
       })
     }
 
@@ -51,17 +53,24 @@ export default function Snow() {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       ctx.clearRect(0, 0, width, height)
-      ctx.fillStyle = style.color // follows the theme
+      // The campfire's warmth spreads out from the terminal until it covers the window.
+      const warmth = climate.heat * Math.hypot(width, height) * 1.05
       ctx.textAlign = 'center'
       for (const flake of flakes) {
         const { depth } = flake
-        flake.y += (16 + depth * 30) * dt
-        flake.x += (Math.sin(now / 1900 + flake.phase) * 9 + 3) * (0.4 + depth) * dt
-        if (flake.y > height + 20) { flake.y = -20; flake.x = Math.random() * width }
+        const wind = climate.wind(flake.x)
+        const thawing = Math.hypot(flake.x - climate.x, flake.y - climate.y) < warmth
+        flake.melt = Math.max(0, Math.min(1, flake.melt + (thawing ? 1.1 : -2) * dt))
+        const melted = flake.melt > 0.3
+        flake.y += ((16 + depth * 30) * (1 + flake.melt * 5) - wind * 12) * dt
+        flake.x += ((Math.sin(now / 1900 + flake.phase) * 9 + 3) * (0.4 + depth) * (1 - flake.melt) + wind * (170 + depth * 190)) * dt
+        if (flake.y > height + 20) { flake.y = -20; flake.x = Math.random() * width; flake.melt = climate.heat > 0.85 ? 1 : 0 }
         if (flake.x > width + 20) flake.x = -20
-        ctx.globalAlpha = 0.15 + depth * 0.32
+        if (flake.melt === 1) continue
+        ctx.globalAlpha = (0.15 + depth * 0.32) * Math.min(1, (1 - flake.melt) * 2)
+        ctx.fillStyle = melted ? '#6ea3ec' : style.color // follows the theme
         ctx.font = `${Math.round(9 + depth * 11)}px ${style.fontFamily}`
-        ctx.fillText(depth < 0.35 ? '·' : '*', flake.x, flake.y)
+        ctx.fillText(melted ? "'" : depth < 0.35 ? '·' : '*', flake.x, flake.y)
       }
     }
 
