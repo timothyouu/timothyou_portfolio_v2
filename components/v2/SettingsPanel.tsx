@@ -9,11 +9,13 @@ type Props = {
   t: Tweaks
   setTweak: <K extends keyof Tweaks>(k: K, v: Tweaks[K]) => void
   onClose: () => void
+  /** The snow switch only shows while there is snow to switch off. */
+  snowSeason?: boolean
 }
 
 const fonts = ['JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'Space Mono']
 
-export default function SettingsPanel({ t, setTweak, onClose }: Props) {
+export default function SettingsPanel({ t, setTweak, onClose, snowSeason = false }: Props) {
   const cur = t.hoverReveal === 'ascii' ? 'ascii' : 'realistic'
   const [showChangelog, setShowChangelog] = useState(false)
   return (
@@ -44,6 +46,17 @@ export default function SettingsPanel({ t, setTweak, onClose }: Props) {
           ))}
         </div>
       </div>
+      {snowSeason && (
+        <div className="settings-row">
+          <span className="settings-label">snow</span>
+          <div className="settings-seg">
+            {(['on', 'off'] as const).map((v) => {
+              const active = t.snow === (v === 'on')
+              return <button key={v} className={active ? 'active' : ''} aria-label={`snow ${v}`} aria-pressed={active} onClick={() => setTweak('snow', v === 'on')}>{v}</button>
+            })}
+          </div>
+        </div>
+      )}
       <div className="settings-divider" />
       <button
         className="settings-changelog-toggle"

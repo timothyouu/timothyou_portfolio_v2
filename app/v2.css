@@ -207,6 +207,10 @@ body:has(> .shell) { overflow-x: clip; }
   z-index: -1;
 }
 
+/* ---- Holiday snow, behind everything ---- */
+.snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: var(--fg-muted); font-family: var(--mono); }
+body.dark .snow { color: var(--fg); }
+
 /* ---- Hackathon badge ---- */
 .badge { position: absolute; right: 0; top: -57px; width: min(336px, 30vw); height: 500px; pointer-events: none; z-index: 6; }
 .badge-strap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

@@ -1,0 +1,89 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+
+type Flake = { x: number; y: number; depth: number; phase: number }
+
+const AREA_PER_FLAKE = 20_000
+const MAX_FLAKES = 80
+
+/** Quiet typed snow that falls behind the page. */
+export default function Snow() {
+  const ref = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = ref.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const style = getComputedStyle(canvas)
+    let flakes: Flake[] = []
+    let width = 0
+    let height = 0
+    let frameId = 0
+    let last = 0
+
+    const resize = (): void => {
+      const w = canvas.clientWidth
+      const h = canvas.clientHeight
+      const ratio = Math.min(2, window.devicePixelRatio || 1)
+      // Keep the flakes already falling where they are, relative to the window.
+      for (const flake of flakes) {
+        flake.x *= w / (width || w)
+        flake.y *= h / (height || h)
+      }
+      width = w
+      height = h
+      canvas.width = Math.round(w * ratio)
+      canvas.height = Math.round(h * ratio)
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      const count = Math.min(MAX_FLAKES, Math.round((w * h) / AREA_PER_FLAKE))
+      flakes = Array.from({ length: count }, (_, i) => flakes[i] ?? {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        depth: Math.random(),
+        phase: Math.random() * Math.PI * 2,
+      })
+    }
+
+    const frame = (now: number): void => {
+      frameId = requestAnimationFrame(frame)
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      ctx.clearRect(0, 0, width, height)
+      ctx.fillStyle = style.color // follows the theme
+      ctx.textAlign = 'center'
+      for (const flake of flakes) {
+        const { depth } = flake
+        flake.y += (16 + depth * 30) * dt
+        flake.x += (Math.sin(now / 1900 + flake.phase) * 9 + 3) * (0.4 + depth) * dt
+        if (flake.y > height + 20) { flake.y = -20; flake.x = Math.random() * width }
+        if (flake.x > width + 20) flake.x = -20
+        ctx.globalAlpha = 0.15 + depth * 0.32
+        ctx.font = `${Math.round(9 + depth * 11)}px ${style.fontFamily}`
+        ctx.fillText(depth < 0.35 ? '·' : '*', flake.x, flake.y)
+      }
+    }
+
+    const start = (): void => {
+      cancelAnimationFrame(frameId)
+      ctx.clearRect(0, 0, width, height)
+      if (reduced?.matches) return
+      last = performance.now()
+      frameId = requestAnimationFrame(frame)
+    }
+
+    const observer = new ResizeObserver(resize)
+    observer.observe(canvas)
+    resize()
+    start()
+    reduced?.addEventListener('change', start)
+    return () => {
+      cancelAnimationFrame(frameId)
+      observer.disconnect()
+      reduced?.removeEventListener('change', start)
+    }
+  }, [])
+
+  return <canvas ref={ref} className="snow" aria-hidden="true" />
+}
