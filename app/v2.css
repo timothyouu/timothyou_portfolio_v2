@@ -432,8 +432,17 @@ button.badge-row:focus-visible { outline-offset: -2px; }
   --webring-fog: var(--bg);
   min-width: 140px;
 }
-/* The artwork reserves sky above the ridge for the sunrise. */
 @media (min-width: 761px) {
+  /* Equal side columns keep the mountain centered as the credit wraps. */
+  .foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .foot-info { display: contents; }
+  .foot-info > span { grid-area: 1 / 1; }
+  .foot .socials { justify-self: end; }
+
+  /* The artwork reserves sky above the ridge for the sunrise. */
   .foot [data-webring="mount-tam"] { transform: translateY(calc(-.425 * var(--webring-size))); }
   .ring-fallback { transform: translateY(calc(.425 * var(--webring-size))); }
 }
@@ -1175,8 +1184,8 @@ button.term-complete { display: none; }
   .ring-fallback a { min-width: 44px; min-height: 50px; }
 }
 
-/* On phones the "built with" note takes its own line, without the dot. */
-@media (max-width: 480px) {
+/* Keep the matcha credit together when its column gets narrow. */
+@media (max-width: 480px), (761px <= width <= 960px) {
   .foot-made { display: block; }
   .foot-made span { display: none; }
 }
