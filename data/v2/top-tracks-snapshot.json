@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "tracks": [
     {
-      "name": "Casual",
-      "artist": "Chappell Roan"
+      "name": "Broke My Heart",
+      "artist": "Gracie Abrams"
+    },
+    {
+      "name": "Here You Come, There You Go",
+      "artist": "Gracie Abrams"
     },
     {
       "name": "I Love You, I'm Sorry",
       "artist": "Gracie Abrams"
     },
     {
-      "name": "Stop the Wedding!",
-      "artist": "Ashe"
+      "name": "Minibar",
+      "artist": "Gracie Abrams"
     },
     {
-      "name": "TV",
-      "artist": "Billie Eilish"
-    },
-    {
-      "name": "Bags",
-      "artist": "Clairo"
+      "name": "That’s So True",
+      "artist": "Gracie Abrams"
     }
   ]
 }
