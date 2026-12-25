@@ -757,7 +757,7 @@ body.dark .braille-frame :is(.ascii-original, .braille-art) { filter: invert(1);
   transition: background .15s ease, color .15s ease, border-color .15s ease;
   align-self: center;
 }
-.theme-toggle:hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.nav .theme-toggle:hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .theme-toggle svg { width: 14px; height: 14px; display: block; }
 
 /* ---- Settings panel ---- */
