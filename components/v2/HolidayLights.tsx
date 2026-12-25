@@ -21,7 +21,7 @@ const bulbs = Array.from({ length: SWAGS }, (_, swag) =>
 /** Every other bulb. The two halves twinkle in turn, so only two layers animate. */
 function Bulbs({ half }: { half: 0 | 1 }) {
   return (
-    <div className="lights-bulbs">
+    <div className="holiday-lights-bulbs">
       {bulbs.filter(({ order }) => order % 2 === half).map(({ row, col, order }) => (
         <span
           key={order}
@@ -35,7 +35,7 @@ function Bulbs({ half }: { half: 0 | 1 }) {
 /** Typed holiday lights strung under the top bar. */
 export default function HolidayLights() {
   return (
-    <div className="lights" aria-hidden="true">
+    <div className="holiday-lights" aria-hidden="true">
       <pre>{wire}</pre>
       <Bulbs half={0} />
       <Bulbs half={1} />

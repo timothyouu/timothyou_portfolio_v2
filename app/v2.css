@@ -212,16 +212,16 @@ body:has(> .shell) { overflow-x: clip; }
 body.dark .snow { color: var(--fg); }
 
 /* ---- Holiday lights, hung from the top bar and behind the badge strap ---- */
-.lights { --red: #d3382c; --gold: #c98a00; --green: #1f8f4a; --blue: #2f6fe0; position: absolute; top: 100%; left: 50%; width: 100vw; height: 5em; margin-left: -50vw; overflow-x: clip; pointer-events: none; user-select: none; -webkit-user-select: none; color: var(--fg-dim); font: 500 13px/1 var(--mono); }
-body.dark .lights { --red: #ff6a5c; --gold: #ffc757; --green: #5fd98a; --blue: #74a8ff; }
-.lights pre { margin: 0; font: inherit; }
-.lights-bulbs { position: absolute; inset: 0; animation: lights-twinkle 2.4s ease-in-out infinite; }
-.lights-bulbs + .lights-bulbs { animation-delay: -1.2s; }
-.lights span { position: absolute; font-weight: 800; color: var(--bulb); text-shadow: 0 0 7px color-mix(in srgb, var(--bulb) 45%, transparent); transform: scale(1.45); animation: lights-on .25s calc(var(--order) * 26ms) backwards; }
-body.dark .lights span { text-shadow: 0 0 6px var(--bulb), 0 0 16px var(--bulb); }
+.holiday-lights { --red: #d3382c; --gold: #c98a00; --green: #1f8f4a; --blue: #2f6fe0; position: absolute; top: 100%; left: 50%; width: 100vw; height: 5em; margin-left: -50vw; overflow-x: clip; pointer-events: none; user-select: none; -webkit-user-select: none; color: var(--fg-dim); font: 500 13px/1 var(--mono); }
+body.dark .holiday-lights { --red: #ff6a5c; --gold: #ffc757; --green: #5fd98a; --blue: #74a8ff; }
+.holiday-lights pre { margin: 0; font: inherit; }
+.holiday-lights-bulbs { position: absolute; inset: 0; animation: lights-twinkle 2.4s ease-in-out infinite; }
+.holiday-lights-bulbs + .holiday-lights-bulbs { animation-delay: -1.2s; }
+.holiday-lights span { position: absolute; font-weight: 800; color: var(--bulb); text-shadow: 0 0 7px color-mix(in srgb, var(--bulb) 45%, transparent); transform: scale(1.45); animation: lights-on .25s calc(var(--order) * 26ms) backwards; }
+body.dark .holiday-lights span { text-shadow: 0 0 6px var(--bulb), 0 0 16px var(--bulb); }
 @keyframes lights-twinkle { 50% { opacity: .42; } }
 @keyframes lights-on { from { color: var(--fg-dim); text-shadow: none; } }
-@media (prefers-reduced-motion: reduce) { .lights-bulbs, .lights span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .holiday-lights-bulbs, .holiday-lights span { animation: none; } }
 
 /* ---- Hackathon badge ---- */
 .badge { position: absolute; right: 0; top: -57px; width: min(336px, 30vw); height: 500px; pointer-events: none; z-index: 6; }
