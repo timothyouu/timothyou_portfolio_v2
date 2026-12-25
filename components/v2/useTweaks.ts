@@ -9,6 +9,7 @@ export type Tweaks = {
   cursorBlink: boolean
   hoverReveal: 'ascii' | 'realistic'
   snow: boolean
+  lights: boolean
 }
 
 export const TWEAK_DEFAULTS: Tweaks = {
@@ -18,6 +19,7 @@ export const TWEAK_DEFAULTS: Tweaks = {
   cursorBlink: true,
   hoverReveal: 'ascii',
   snow: true,
+  lights: true,
 }
 
 const KEY = 'portfolio-tweaks'

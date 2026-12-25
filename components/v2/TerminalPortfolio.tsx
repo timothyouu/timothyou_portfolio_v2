@@ -8,11 +8,12 @@ import About from './About'
 import type { TerminalApi } from './Terminal'
 import VersionToggle from './VersionToggle'
 import { scrollToElement } from '@/lib/utils'
-import { isSnowSeason } from '@/lib/v2/season'
+import { isHolidaySeason } from '@/lib/v2/season'
 
 const Terminal = lazy(() => import('./Terminal'))
 const SettingsPanel = lazy(() => import('./SettingsPanel'))
 const Snow = lazy(() => import('./Snow'))
+const HolidayLights = lazy(() => import('./HolidayLights'))
 
 type TerminalState = 'unopened' | 'open' | 'closed'
 type Navigation =
@@ -74,8 +75,8 @@ export default function TerminalPortfolio() {
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   // The date is checked after mount because the page itself is prerendered.
-  const [snowSeason, setSnowSeason] = useState(false)
-  useEffect(() => setSnowSeason(isSnowSeason()), [])
+  const [holidaySeason, setHolidaySeason] = useState(false)
+  useEffect(() => setHolidaySeason(isHolidaySeason()), [])
 
   // Navigate to v1 when version switches
   const router = useRouter()
@@ -172,16 +173,18 @@ export default function TerminalPortfolio() {
     }
   }, [version, page])
 
+  const lights = holidaySeason && t.lights && <Suspense fallback={null}><HolidayLights /></Suspense>
+
   return (
     <>
-      {snowSeason && t.snow && version !== 'v1' && (
+      {holidaySeason && t.snow && version !== 'v1' && (
         <Suspense fallback={null}>
           <Snow />
         </Suspense>
       )}
       {version === 'v1' ? null : page === 'about'
-        ? <About goTo={setPage} setSettingsOpen={setSettingsOpen} realistic={t.hoverReveal !== 'ascii'} />
-        : <Home goTo={setPage} setSettingsOpen={setSettingsOpen} />}
+        ? <About goTo={setPage} setSettingsOpen={setSettingsOpen} lights={lights} realistic={t.hoverReveal !== 'ascii'} />
+        : <Home goTo={setPage} setSettingsOpen={setSettingsOpen} lights={lights} />}
       <VersionToggle version={version} setVersion={setVersion} />
       {version !== 'v1' && (
         <div className="bottom-buttons">
@@ -194,7 +197,7 @@ export default function TerminalPortfolio() {
       )}
       {settingsOpen && (
         <Suspense fallback={null}>
-          <SettingsPanel t={t} snowSeason={snowSeason} setTweak={setTweak} onClose={() => setSettingsOpen(false)} />
+          <SettingsPanel t={t} holidaySeason={holidaySeason} setTweak={setTweak} onClose={() => setSettingsOpen(false)} />
         </Suspense>
       )}
       {terminalState !== 'unopened' && (

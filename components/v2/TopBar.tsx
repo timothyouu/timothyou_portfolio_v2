@@ -1,19 +1,22 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { LINKS } from '@/data/v2/config'
 
 type Props = {
   current: 'home' | 'about'
   goTo: (p: string) => void
   setSettingsOpen: (fn: (o: boolean) => boolean) => void
+  /** Holiday lights hung from the bar's lower edge. */
+  lights?: ReactNode
 }
 
-export default function TopBar({ current, goTo, setSettingsOpen }: Props) {
+export default function TopBar({ current, goTo, setSettingsOpen, lights }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const go = (p: string) => { goTo(p); setMenuOpen(false) }
   return (
     <div className="topbar">
+      {lights}
       <div className="brand">
         <span>timothy_ou</span>
         <span style={{ color: 'var(--fg-dim)' }}>~/ portfolio</span>
