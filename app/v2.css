@@ -1172,7 +1172,7 @@ button.term-complete { display: none; }
     text-align: center;
     gap: 14px;
   }
-  .foot-info { flex-direction: column; }
+  .foot-info { flex-direction: column-reverse; }
   .foot .socials { justify-content: center; }
 
   /* Expanded project: paragraph drops below the image instead of beside it */
