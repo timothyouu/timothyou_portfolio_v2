@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { climate, windAt } from '@/lib/v2/climate'
+import { motionOff, onMotionChange } from '@/lib/v2/motion'
 import { createWind } from '@/lib/v2/wind'
 
 type Flake = { x: number; y: number; depth: number; phase: number; melt: number }
@@ -17,7 +18,6 @@ export default function Snow() {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     const style = getComputedStyle(canvas)
     let flakes: Flake[] = []
     let width = 0
@@ -90,7 +90,7 @@ export default function Snow() {
     const start = (): void => {
       cancelAnimationFrame(frameId)
       ctx.clearRect(0, 0, width, height)
-      if (reduced?.matches) return
+      if (motionOff()) return
       last = performance.now()
       frameId = requestAnimationFrame(frame)
     }
@@ -99,12 +99,12 @@ export default function Snow() {
     observer.observe(canvas)
     resize()
     start()
-    reduced?.addEventListener('change', start)
+    const stopListening = onMotionChange(start)
     return () => {
       cancelAnimationFrame(frameId)
       observer.disconnect()
       climate.breeze = () => 0
-      reduced?.removeEventListener('change', start)
+      stopListening()
     }
   }, [])
 

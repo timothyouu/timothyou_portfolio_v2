@@ -97,9 +97,17 @@ function watchLocalRequests(page, origin) {
   }
 }
 
+// Keeps the page still through the site's own switch, so runs are comparable.
+async function holdStill(context) {
+  await context.addInitScript(() => {
+    try { localStorage.setItem('portfolio-tweaks', JSON.stringify({ motion: false })) } catch {}
+  })
+}
+
 async function createSession(browser, url, profile) {
   const { name, cpu, ...device } = profile
-  const context = await browser.newContext({ ...device, reducedMotion: 'reduce', serviceWorkers: 'block' })
+  const context = await browser.newContext({ ...device, serviceWorkers: 'block' })
+  await holdStill(context)
   const page = await context.newPage()
   page.setDefaultTimeout(timeout)
   const cdp = await context.newCDPSession(page)
@@ -423,7 +431,8 @@ async function verifyLoreGallery(page, traffic, profile) {
 
 async function verifyLoreFallback(browser, url, profile) {
   const { name, cpu, ...device } = profile
-  const context = await browser.newContext({ ...device, reducedMotion: 'reduce' })
+  const context = await browser.newContext({ ...device })
+  await holdStill(context)
   try {
     const page = await context.newPage()
     page.setDefaultTimeout(timeout)

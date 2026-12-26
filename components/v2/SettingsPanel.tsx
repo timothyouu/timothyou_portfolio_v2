@@ -46,7 +46,7 @@ export default function SettingsPanel({ t, setTweak, onClose, holidaySeason = fa
           ))}
         </div>
       </div>
-      {holidaySeason && (['lights', 'snow'] as const).map((name) => (
+      {(holidaySeason ? ['motion', 'lights', 'snow'] as const : ['motion'] as const).map((name) => (
         <div className="settings-row" key={name}>
           <span className="settings-label">{name}</span>
           <div className="settings-seg">

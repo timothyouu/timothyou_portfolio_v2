@@ -1,4 +1,5 @@
 import { calmClimate, climate, windAt } from './climate'
+import { motionOff, onMotionChange } from './motion'
 import { createSnowYard } from './snowman'
 import { createWind } from './wind'
 
@@ -100,7 +101,6 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   const floor: Layer = { el: parts.yard, g: yardContext, w: 0, h: 0, scale: 1 }
   const wind = createWind()
   const fontStyle = getComputedStyle(parts.front)
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
 
   let lit = false
   let snow = false
@@ -522,8 +522,8 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   }
 
   const wake = (): void => {
-    snow = wantsSnow && !reduced?.matches
-    if (reduced?.matches) {
+    snow = wantsSnow && !motionOff()
+    if (motionOff()) {
       cancelAnimationFrame(frameId)
       frameId = 0
       renderStill()
@@ -532,14 +532,14 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
       frameId = requestAnimationFrame(frame)
     }
   }
-  const refresh = (): void => { if (reduced?.matches) renderStill() }
+  const refresh = (): void => { if (motionOff()) renderStill() }
 
   const inTerminal = (event: PointerEvent | Touch): [number, number] => {
     const m = mid.getBoundingClientRect()
     return [(event.clientX - m.left) / zoom, (event.clientY - m.top) / zoom]
   }
   const pointerMoved = (event: PointerEvent): void => {
-    if (reduced?.matches) return
+    if (motionOff()) return
     const now = performance.now()
     const elapsed = Math.max(8, now - cursor.at) / 1000
     // Ease into the new speed, and ignore the jump when a cursor first arrives.
@@ -555,7 +555,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     else if (event.target instanceof Node && mid.contains(event.target)) mid.style.cursor = yard.hover(x, y) ?? ''
   }
   const pressed = (event: PointerEvent): void => {
-    if (event.button !== 0 || reduced?.matches || (event.target instanceof Element && event.target.closest('a, button'))) return
+    if (event.button !== 0 || motionOff() || (event.target instanceof Element && event.target.closest('a, button'))) return
     const [x, y] = inTerminal(event)
     if (snow && yard.press(x, y)) {
       rolling = true
@@ -590,7 +590,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   const rethemed = new MutationObserver(refresh)
   rethemed.observe(document.body, { attributes: true, attributeFilter: ['class'] })
   window.addEventListener('resize', refresh)
-  reduced?.addEventListener('change', wake)
+  const stopListening = onMotionChange(wake)
   climate.gust = wind.at
 
   return {
@@ -600,7 +600,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
       wake()
     },
     stoke() {
-      if (reduced?.matches) return
+      if (motionOff()) return
       flare = 1.6
       throwSparks(24)
     },
@@ -622,7 +622,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
       window.removeEventListener('pointercancel', released)
       document.documentElement.removeEventListener('pointerleave', left)
       mid.style.cursor = ''
-      reduced?.removeEventListener('change', wake)
+      stopListening()
       calmClimate()
     },
   }

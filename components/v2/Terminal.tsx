@@ -4,6 +4,7 @@ import { lazy, Suspense, useMemo, useState, useEffect, useLayoutEffect, useRef, 
 import { LINKS } from '@/data/v2/config'
 import { HOME_PROJECTS } from '@/data/v2/projects'
 import { asksForSnowman, coolClimate, finishWeather, fireRequest, fixWeatherTypo, WEATHER_LINES } from '@/lib/v2/climate'
+import { motionOff } from '@/lib/v2/motion'
 import Changelog from './Changelog'
 
 export type TerminalApi = {
@@ -458,7 +459,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
     const win = winRef.current;
     const before = sizeBeforeFire.current;
     sizeBeforeFire.current = null;
-    if (!win?.animate || !before || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!win?.animate || !before || motionOff()) return;
     const { height, marginTop } = getComputedStyle(win);
     win.animate([before, { height, marginTop }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
   }, [fire.lit]);
@@ -538,8 +539,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
     const known = Object.prototype.hasOwnProperty.call(commands, typed.split(/\s+/)[0].toLowerCase());
     const raw = known ? typed : fixWeatherTypo(typed);
     const request = known ? null : fireRequest(raw);
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const building = !known && asksForSnowman(raw) && snow && !still;
+    const building = !known && asksForSnowman(raw) && snow && !motionOff();
     // The fire and the snowman each wipe what came before, so nothing covers them.
     const wipes = !!request || building;
     const line = { kind: 'cmd', text: raw === typed ? input : raw, path: pathStr };
