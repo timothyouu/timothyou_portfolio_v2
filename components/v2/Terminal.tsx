@@ -350,6 +350,8 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
   const ActiveGame = game && games[game];
   // The fire. `rise` is how far the window lifts to stay centered as it grows.
   const [fire, setFire] = useState({ lit: false, used: false, logs: 0, rise: 0 });
+  // True until a command prints something that would sit on top of a snowman.
+  const [clear, setClear] = useState(true);
   const winRef = useRef<HTMLDivElement>(null);
   const midRef = useRef<HTMLDivElement>(null);
   const sizeBeforeFire = useRef<{ height: string; marginTop: string } | null>(null);
@@ -526,7 +528,15 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
   const submit = () => {
     const raw = input.trim();
     const pathStr = navPath.length ? '~/' + navPath.join('/') : '~/';
-    setLines((ls) => [...ls, { kind: 'cmd', text: input, path: pathStr }]);
+    const known = Object.prototype.hasOwnProperty.call(commands, raw.split(/\s+/)[0].toLowerCase());
+    const request = known ? null : fireRequest(raw);
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const building = !known && asksForSnowman(raw) && snow && !still;
+    // The fire and the snowman each wipe what came before, so nothing covers them.
+    const wipes = !!request || building;
+    const line = { kind: 'cmd', text: input, path: pathStr };
+    setLines((ls) => wipes ? [line] : [...ls, line]);
+    setClear(wipes || raw.toLowerCase() === 'clear');
     if (raw) {
       setHistory((h) => [...h, raw]);
       setHistIdx(-1);
@@ -534,13 +544,11 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
       const name = tokens[0].toLowerCase();
       const cmd = commands[name];
       const ctx = ctxFor();
-      const request = fireRequest(raw);
-      if (Object.prototype.hasOwnProperty.call(commands, name)) {
+      if (known) {
         try { cmd.run(tokens.slice(1), ctx); }
         catch (e: any) { ctx.err('error: ' + e.message); }
       } else if (asksForSnowman(raw)) {
-        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        if (snow && !still) ctx.ok('drag the snow below to roll a ball. stack three.');
+        if (building) ctx.ok('drag the snow below to roll a ball. stack three.');
         else ctx.out('no snow to roll right now.');
       } else if (request) {
         tendFire(request, ctx);
@@ -630,8 +638,8 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
         }}>
           {(snow || fire.used) && (
             <Suspense fallback={null}>
-              <Campfire win={winRef} mid={midRef} lit={fire.lit} snow={snow} logs={fire.logs}
-                onSnowman={() => ctxFor().ok('you built a snowman. keep it away from the fire.')} />
+              <Campfire win={winRef} mid={midRef} lit={fire.lit} snow={snow} clear={clear} logs={fire.logs}
+                onSnowman={() => setLines([{ kind: 'ok', text: 'you built a snowman. keep it away from the fire.' }])} />
             </Suspense>
           )}
           <div className="term-body" ref={bodyRef}>
