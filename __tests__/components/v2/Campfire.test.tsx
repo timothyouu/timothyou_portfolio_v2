@@ -1,8 +1,12 @@
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import Terminal, { type TerminalApi } from '@/components/v2/Terminal'
 import { asksForSnowman, climate, fireRequest } from '@/lib/v2/climate'
+import * as engine from '@/lib/v2/campfire'
 import { createSnowYard } from '@/lib/v2/snowman'
 import { createWind } from '@/lib/v2/wind'
+
+// A plain copy, so a test can replace the engine.
+jest.mock('@/lib/v2/campfire', () => ({ __esModule: true, ...jest.requireActual('@/lib/v2/campfire') }))
 
 const api: TerminalApi = {
   goTo: jest.fn(), navigate: jest.fn(), setTheme: jest.fn(), setVersion: jest.fn(),
@@ -122,6 +126,46 @@ test('three rolled balls make a snowman, and the fire melts it', () => {
   expect(shed).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), 'water')
   expect(yard.hover(200, h - 30)).toBeNull()
   expect(yard.press(200, h - 10)).toBe(false)
+})
+
+test('fire commands wipe what came before them', async () => {
+  render(<Terminal open onClose={jest.fn()} api={api} />)
+  await run('whoami')
+  await run("it's chilly")
+  expect(screen.queryByText(/junior cs/)).toBeNull()
+  expect(screen.getByText("it's chilly")).toBeInTheDocument()
+  await run('still cold')
+  expect(screen.queryByText('come sit by the fire.')).toBeNull()
+  await run('whoami')
+  await run('put it out')
+  expect(screen.queryByText(/junior cs/)).toBeNull()
+  expect(document.querySelectorAll('.term-line.cmd')).toHaveLength(1)
+})
+
+test('a snowman can only be built in a clear terminal', async () => {
+  const setClear = jest.fn()
+  jest.spyOn(engine, 'createCampfire').mockReturnValue({ light: jest.fn(), stoke: jest.fn(), setSnow: jest.fn(), refresh: jest.fn(), destroy: jest.fn(), setClear })
+  await act(async () => { render(<Terminal open onClose={jest.fn()} api={api} snow />) })
+  expect(setClear).toHaveBeenLastCalledWith(true)
+  for (const line of ['clear', "it's chilly", 'put it out', 'snowman']) {
+    await run('whoami')
+    expect(setClear).toHaveBeenLastCalledWith(false)
+    await run(line)
+    expect(setClear).toHaveBeenLastCalledWith(true)
+    expect(screen.queryByText(/junior cs/)).toBeNull()
+  }
+})
+
+test('snow cannot be rolled while the terminal has text in it', () => {
+  const yard = createSnowYard({ onBuilt: jest.fn(), shed: jest.fn() })
+  // The melted yard above is shared, so let fresh snow settle first.
+  for (let i = 0; i < 60 * 30; i++) yard.step(1 / 60, 0, false, 580, 280)
+  expect(yard.hover(60, 270)).toBe('grab')
+  yard.setClear(false)
+  expect(yard.hover(60, 270)).toBeNull()
+  expect(yard.press(60, 270)).toBe(false)
+  yard.setClear(true)
+  expect(yard.press(60, 270)).toBe(true)
 })
 
 test('wind rises and dies away, and a weaker gust blows less', () => {

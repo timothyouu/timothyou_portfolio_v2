@@ -9,13 +9,15 @@ type Props = {
   mid: RefObject<HTMLDivElement | null>
   lit: boolean
   snow: boolean
+  /** No command output in the way, so there is room for a snowman. */
+  clear: boolean
   /** Goes up each time another log is thrown on. */
   logs: number
   onSnowman: () => void
 }
 
 /** ASCII campfire behind the terminal's text. Its warmth reaches the whole page. */
-export default function Campfire({ win, mid, lit, snow, logs, onSnowman }: Props) {
+export default function Campfire({ win, mid, lit, snow, clear, logs, onSnowman }: Props) {
   const built = useRef(onSnowman)
   const yard = useRef<HTMLCanvasElement>(null)
   const fire = useRef<HTMLCanvasElement>(null)
@@ -37,6 +39,7 @@ export default function Campfire({ win, mid, lit, snow, logs, onSnowman }: Props
   }, [win, mid])
 
   useEffect(() => engine.current?.setSnow(snow), [snow])
+  useEffect(() => engine.current?.setClear(clear), [clear])
   useEffect(() => engine.current?.light(lit), [lit])
   useEffect(() => { if (logs) engine.current?.stoke() }, [logs])
   // The terminal re-renders as it is dragged, and a still fire has to follow it.

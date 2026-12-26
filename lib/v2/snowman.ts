@@ -10,6 +10,8 @@ type Hooks = {
 }
 
 export type SnowYard = {
+  /** Snowballs and snowmen need a clear terminal. Its text would land on top of them. */
+  setClear: (on: boolean) => void
   hover: (x: number, y: number) => 'grab' | 'pointer' | null
   /** True when there was snow to take hold of. */
   press: (x: number, y: number) => boolean
@@ -26,9 +28,10 @@ const MOST_STACKS = 6
 const OVERLAP = 0.84 // balls sink into each other a little
 const TAKE = 0.035 // rows picked up per pixel rolled
 const PACK = 34 // squared radius gained per row and column of snow
+const ROOMY = 580 // narrower terminals hold less snow, so each handful packs on more
 const INK = {
   dark: { snow: '#eef3fa', water: '#8fc4ff', coal: '#0a0a0a', hat: '#a9a39c', stick: '#b98258', carrot: '#ff8a1f', scarf: '#ff6a5c', hint: '#8d8a88' },
-  light: { snow: '#7d8da3', water: '#2f6fe0', coal: '#1d2430', hat: '#2b2b2b', stick: '#7a4e30', carrot: '#d9580a', scarf: '#d3382c', hint: '#77736e' },
+  light: { snow: '#5f718b', water: '#2f6fe0', coal: '#1d2430', hat: '#2b2b2b', stick: '#7a4e30', carrot: '#d9580a', scarf: '#d3382c', hint: '#77736e' },
 }
 
 const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v))
@@ -49,6 +52,8 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
   let width = 0
   let height = 0
   let time = 0
+  let clear = true
+  let shown = 1 // fades the balls out while the terminal has text in it
 
   const column = (x: number): number => clamp(Math.floor(x / width * ground.length), 0, ground.length - 1)
   const largest = (): number => clamp(height * 0.125, 18, 38)
@@ -70,16 +75,42 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
       ground[i] -= bite
       taken += bite
     }
-    held.r = Math.min(largest(), Math.sqrt(held.r ** 2 + taken * PACK))
+    held.r = Math.min(largest(), Math.sqrt(held.r ** 2 + taken * PACK * clamp(ROOMY / width, 1, 2.4)))
+  }
+
+  const release = (): void => {
+    if (!held) return
+    const { x, y, r, spin, lifted } = held
+    held = null
+    const under = lifted && stacks.find((stack) => !stack.built && stack.balls.length < 3
+      && Math.abs(stack.x - x) < stack.balls[0] + r * 0.6 && y < height - tall(stack.balls) * 0.55)
+    if (!under) {
+      stacks.push({ x, balls: [r], spin, fall: Math.max(0, height - r - y), speed: 0, built: false, hop: 0, left: 1 })
+      return
+    }
+    // Biggest at the bottom, and each packed to suit the one below it.
+    under.balls = [...under.balls, r].sort((a, b) => b - a)
+    for (let i = 1; i < under.balls.length; i++) under.balls[i] = clamp(under.balls[i], under.balls[i - 1] * 0.62, under.balls[i - 1] * 0.8)
+    if (under.balls.length < 3) return
+    under.built = true
+    under.hop = 1
+    for (let i = 0; i < 16; i++) shed(under.x + (hash(i, time) - 0.5) * 70, height - tall(under.balls) * hash(time, i), 'snow')
+    onBuilt()
   }
 
   return {
+    setClear(on) {
+      clear = on
+      if (!on) release()
+    },
     hover(x, y) {
+      if (!clear) return null
       const stack = stackAt(x, y)
       if (stack?.built) return 'pointer'
       return stack || overGround(x, y) ? 'grab' : null
     },
     press(x, y) {
+      if (!clear) return false
       const stack = stackAt(x, y)
       if (stack?.built) {
         stack.hop = 1
@@ -108,27 +139,10 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
       held.x = next
       held.y = held.lifted ? Math.max(held.r, y) : height - held.r
     },
-    release() {
-      if (!held) return
-      const { x, y, r, spin, lifted } = held
-      held = null
-      const under = lifted && stacks.find((stack) => !stack.built && stack.balls.length < 3
-        && Math.abs(stack.x - x) < stack.balls[0] + r * 0.6 && y < height - tall(stack.balls) * 0.55)
-      if (!under) {
-        stacks.push({ x, balls: [r], spin, fall: Math.max(0, height - r - y), speed: 0, built: false, hop: 0, left: 1 })
-        return
-      }
-      // Biggest at the bottom, and each packed to suit the one below it.
-      under.balls = [...under.balls, r].sort((a, b) => b - a)
-      for (let i = 1; i < under.balls.length; i++) under.balls[i] = clamp(under.balls[i], under.balls[i - 1] * 0.62, under.balls[i - 1] * 0.8)
-      if (under.balls.length < 3) return
-      under.built = true
-      under.hop = 1
-      for (let i = 0; i < 16; i++) shed(under.x + (hash(i, time) - 0.5) * 70, height - tall(under.balls) * hash(time, i), 'snow')
-      onBuilt()
-    },
+    release,
     step(dt, heat, lit, w, h) {
       time += dt
+      shown = clamp(shown + (clear ? dt : -dt) * 4, 0, 1)
       if (width && w !== width) for (const stack of stacks) stack.x *= w / width
       width = w
       height = h
@@ -176,7 +190,7 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
       g.clearRect(0, 0, w, h)
       g.textAlign = 'center'
       const type = (text: string, x: number, y: number, color: string, alpha = 1, back?: string): void => {
-        g.globalAlpha = alpha
+        g.globalAlpha = alpha * shown
         for (let i = 0; i < text.length; i++) {
           if (text[i] === ' ') continue
           const at = x + (i - (text.length - 1) / 2) * cell
@@ -188,13 +202,13 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
           g.fillText(text[i], at, y)
         }
       }
-      const body = dark ? '#12151a' : '#eef2f7'
+      const body = dark ? '#12151a' : '#e4eaf3'
       // Coal is dark, so on a dark theme its cells are inverted, like selected text.
       const coalBack = dark ? ink.snow : body
 
       const ball = (x: number, y: number, r: number, spin: number): void => {
         // A backing disc keeps the pile and other balls from showing through.
-        g.globalAlpha = 1
+        g.globalAlpha = shown
         g.fillStyle = body
         g.beginPath()
         g.arc(x, y, r, 0, Math.PI * 2)
@@ -215,7 +229,7 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
             const b = v * Math.cos(spin) - u * Math.sin(spin)
             const mark = hash(Math.round(a * 3.2), Math.round(b * 3.2))
             const tone = clamp((dark ? light : 1 - light * 0.8) + (far > 0.8 ? 0.2 : 0) + (mark - 0.5) * 0.5, 0, 0.999)
-            g.globalAlpha = 0.42 + tone * 0.58
+            g.globalAlpha = ((dark ? 0.42 : 0.6) + tone * (dark ? 0.58 : 0.4)) * shown
             g.fillText('.:-+*%#@'[Math.floor(tone * 8)], x + col * cell, y + row * ROW + 4)
           }
         }
