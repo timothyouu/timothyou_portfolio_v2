@@ -8,6 +8,14 @@ export type ChangelogEntry = {
 // site version is just a matter of adding a new entry here.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.1.4',
+    date: '2026-12-25',
+    changes: [
+      "the campfire and snowman are now in the terminal's easter egg list. type egg to see them",
+      "the terminal finishes it's chilly, put it out, and snowman as you type, and fixes small typos like chily or snowmna",
+    ],
+  },
+  {
     version: '2.1.3',
     date: '2026-12-25',
     changes: [

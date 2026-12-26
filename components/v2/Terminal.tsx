@@ -3,7 +3,7 @@
 import { lazy, Suspense, useMemo, useState, useEffect, useLayoutEffect, useRef, Fragment, type ReactNode } from 'react'
 import { LINKS } from '@/data/v2/config'
 import { HOME_PROJECTS } from '@/data/v2/projects'
-import { asksForSnowman, coolClimate, fireRequest } from '@/lib/v2/climate'
+import { asksForSnowman, coolClimate, finishWeather, fireRequest, fixWeatherTypo, WEATHER_LINES } from '@/lib/v2/climate'
 import Changelog from './Changelog'
 
 export type TerminalApi = {
@@ -120,12 +120,18 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
     lore:       { page: 'about', id: 'lore' },
   };
 
-  const commandList = (names: string[]) => (
+  const commandList = (names: string[], phrases: Record<string, string> = {}) => (
     <div className="term-block term-cols">
       {names.map(name => (
         <Fragment key={name}>
           <div className="k">{name}{cmds[name].usage && ' ' + cmds[name].usage}</div>
           <div className="v">{cmds[name].desc}</div>
+        </Fragment>
+      ))}
+      {Object.entries(phrases).map(([line, desc]) => (
+        <Fragment key={line}>
+          <div className="k">{line}</div>
+          <div className="v">{desc}</div>
         </Fragment>
       ))}
     </div>
@@ -144,7 +150,7 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
     egg: {
       hidden: true,
       desc: 'easter eggs',
-      run: (_, ctx) => ctx.node(commandList(EGGS)),
+      run: (_, ctx) => ctx.node(commandList(EGGS, WEATHER_LINES)),
     },
     cd: {
       desc: 'go to a section',
@@ -467,8 +473,9 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
       const tok = tokens[0].toLowerCase();
       const match = commandNames.find((c) => c.startsWith(tok) && c !== tok);
       if (match) return { full: match, suffix: match.slice(tok.length), isCmd: true };
-      return null;
     }
+    const weather = finishWeather(lead);
+    if (weather) return { ...weather, isCmd: false };
     const cmd = commands[tokens[0].toLowerCase()];
     if (!cmd || cmd.hidden || !cmd.args || tokens.length > 2) return null;
     const opts = typeof cmd.args === 'function' ? cmd.args() : cmd.args;
@@ -526,15 +533,16 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
   };
 
   const submit = () => {
-    const raw = input.trim();
+    const typed = input.trim();
     const pathStr = navPath.length ? '~/' + navPath.join('/') : '~/';
-    const known = Object.prototype.hasOwnProperty.call(commands, raw.split(/\s+/)[0].toLowerCase());
+    const known = Object.prototype.hasOwnProperty.call(commands, typed.split(/\s+/)[0].toLowerCase());
+    const raw = known ? typed : fixWeatherTypo(typed);
     const request = known ? null : fireRequest(raw);
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const building = !known && asksForSnowman(raw) && snow && !still;
     // The fire and the snowman each wipe what came before, so nothing covers them.
     const wipes = !!request || building;
-    const line = { kind: 'cmd', text: input, path: pathStr };
+    const line = { kind: 'cmd', text: raw === typed ? input : raw, path: pathStr };
     setLines((ls) => wipes ? [line] : [...ls, line]);
     setClear(wipes || raw.toLowerCase() === 'clear');
     if (raw) {
