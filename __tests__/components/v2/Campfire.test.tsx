@@ -55,6 +55,7 @@ test('the terminal lights, feeds and puts out the fire', async () => {
 
   await run('still cold')
   expect(screen.getByText('tossed another log on.')).toBeInTheDocument()
+  expect(screen.getByText(/say "put it out"/)).toBeInTheDocument()
 
   await run('put it out')
   expect(win).not.toHaveClass('lit')
