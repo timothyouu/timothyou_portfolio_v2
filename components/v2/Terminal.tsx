@@ -1,8 +1,9 @@
 'use client'
 
-import { lazy, Suspense, useMemo, useState, useEffect, useRef, Fragment, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useState, useEffect, useLayoutEffect, useRef, Fragment, type ReactNode } from 'react'
 import { LINKS } from '@/data/v2/config'
 import { HOME_PROJECTS } from '@/data/v2/projects'
+import { asksForSnowman, coolClimate, fireRequest } from '@/lib/v2/climate'
 import Changelog from './Changelog'
 
 export type TerminalApi = {
@@ -21,6 +22,7 @@ const Tetris = lazy(() => import('./Tetris'))
 const EtchSketch = lazy(() => import('./EtchSketch'))
 const SnakeGame = lazy(() => import('./SnakeGame'))
 const DinoGame = lazy(() => import('./DinoGame'))
+const Campfire = lazy(() => import('./Campfire'))
 const games = { snake: SnakeGame, tetris: Tetris, etch: EtchSketch }
 type GameName = keyof typeof games
 
@@ -342,10 +344,15 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
   return cmds;
 }
 
-export default function Terminal({ open, onClose, api }: { open: boolean; onClose: () => void; api: TerminalApi }) {
+export default function Terminal({ open, onClose, api, snow = false }: { open: boolean; onClose: () => void; api: TerminalApi; snow?: boolean }) {
   const [lines, setLines] = useState<any[]>([]);
   const [game, setGame] = useState<GameName | null>(null);
   const ActiveGame = game && games[game];
+  // The fire. `rise` is how far the window lifts to stay centered as it grows.
+  const [fire, setFire] = useState({ lit: false, used: false, logs: 0, rise: 0 });
+  const winRef = useRef<HTMLDivElement>(null);
+  const midRef = useRef<HTMLDivElement>(null);
+  const sizeBeforeFire = useRef<{ height: string; marginTop: string } | null>(null);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [histIdx, setHistIdx] = useState(-1);
@@ -428,7 +435,25 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
 
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
-  }, [lines, open, vv, game]);
+  }, [lines, open, vv, game, fire.lit]);
+
+  // Closing the terminal puts the fire out.
+  useEffect(() => {
+    if (open) return;
+    setFire((f) => f.used ? { lit: false, used: false, logs: 0, rise: 0 } : f);
+    coolClimate();
+  }, [open]);
+  useEffect(() => coolClimate, []);
+
+  // The window grows to make room for the fire and shrinks once it is out.
+  useLayoutEffect(() => {
+    const win = winRef.current;
+    const before = sizeBeforeFire.current;
+    sizeBeforeFire.current = null;
+    if (!win?.animate || !before || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const { height, marginTop } = getComputedStyle(win);
+    win.animate([before, { height, marginTop }], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  }, [fire.lit]);
 
   // ---- completion ----
   const getCompletion = (val: string) => {
@@ -474,6 +499,30 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
     };
   };
 
+  const tendFire = (request: 'light' | 'out', ctx: CommandContext) => {
+    if (request === 'light' && fire.lit) {
+      setFire((f) => ({ ...f, logs: f.logs + 1 }));
+      ctx.ok('tossed another log on.');
+      return;
+    }
+    if (request === 'out' && !fire.lit) return ctx.out('nothing is burning.');
+    if (winRef.current) {
+      const { height, marginTop } = getComputedStyle(winRef.current);
+      sizeBeforeFire.current = { height, marginTop };
+    }
+    if (request === 'light') {
+      setFire({ lit: true, used: true, logs: 0, rise: Math.max(0, Math.min(70, pos.y - 20)) });
+      ctx.ok('come sit by the fire.');
+      ctx.out('say "put it out" when you\'re warm.');
+    } else {
+      // A terminal made taller by hand stays lifted if its prompt would drop off the screen.
+      const height = parseFloat(winRef.current?.style.height || '') || 360;
+      const over = Math.max(0, pos.y + height + 20 - window.innerHeight);
+      setFire((f) => ({ ...f, lit: false, logs: 0, rise: Math.min(f.rise, over) }));
+      ctx.ok('fire out. bundle up.');
+    }
+  };
+
   const submit = () => {
     const raw = input.trim();
     const pathStr = navPath.length ? '~/' + navPath.join('/') : '~/';
@@ -485,9 +534,16 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
       const name = tokens[0].toLowerCase();
       const cmd = commands[name];
       const ctx = ctxFor();
+      const request = fireRequest(raw);
       if (Object.prototype.hasOwnProperty.call(commands, name)) {
         try { cmd.run(tokens.slice(1), ctx); }
         catch (e: any) { ctx.err('error: ' + e.message); }
+      } else if (asksForSnowman(raw)) {
+        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (snow && !still) ctx.ok('drag the snow below to roll a ball. stack three.');
+        else ctx.out('no snow to roll right now.');
+      } else if (request) {
+        tendFire(request, ctx);
       } else {
         ctx.err(`command not found: ${name} — type help`);
       }
@@ -532,7 +588,8 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
 
   return (
     <div
-      className="term-win"
+      ref={winRef}
+      className={`term-win${fire.lit && !game ? ' lit' : ''}${snow ? ' snowy' : ''}`}
       onContextMenu={event => {
         if (ActiveGame && event.target instanceof Element && event.target.closest('button')) {
           event.preventDefault()
@@ -543,6 +600,7 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
       style={{
         left: pos.x,
         top: pos.y,
+        marginTop: fire.rise && !game ? -fire.rise : undefined,
         ...(vv ? { ['--term-h']: `${vv.h}px`, ['--term-top']: `${vv.top}px` } as React.CSSProperties : {}),
       }}
     >
@@ -565,16 +623,24 @@ export default function Terminal({ open, onClose, api }: { open: boolean; onClos
           <ActiveGame onExit={() => setGame(null)} />
         </Suspense>
       ) : <>
-        <div className="term-body" ref={bodyRef} onMouseDown={(e) => {
+        <div className="term-mid" ref={midRef} onMouseDown={(e) => {
           if (e.target instanceof Element && e.target.closest('a, button')) return;
           e.preventDefault();
           focusEnd();
         }}>
+          {(snow || fire.used) && (
+            <Suspense fallback={null}>
+              <Campfire win={winRef} mid={midRef} lit={fire.lit} snow={snow} logs={fire.logs}
+                onSnowman={() => ctxFor().ok('you built a snowman. keep it away from the fire.')} />
+            </Suspense>
+          )}
+          <div className="term-body" ref={bodyRef}>
           {lines.map((l, i) => {
             if (l.kind === 'node') return <div key={i}>{l.node}</div>;
             if (l.kind === 'cmd') return <div key={i} className="term-line cmd"><span className="ps">{l.path || '~/'} $</span> {l.text}</div>;
             return <div key={i} className={`term-line ${l.kind}`}>{l.text}</div>;
           })}
+          </div>
         </div>
         <div className="term-inputrow">
           <span className="ps">{(navPath.length ? '~/' + navPath.join('/') : '~/') + ' $'}</span>

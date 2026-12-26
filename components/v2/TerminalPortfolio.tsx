@@ -209,7 +209,7 @@ export default function TerminalPortfolio() {
       )}
       {terminalState !== 'unopened' && (
         <Suspense fallback={null}>
-          <Terminal open={terminalState === 'open'} onClose={() => setTerminalState('closed')} api={api} />
+          <Terminal open={terminalState === 'open'} onClose={() => setTerminalState('closed')} api={api} snow={holidaySeason && t.snow} />
         </Suspense>
       )}
     </>
