@@ -33,7 +33,7 @@ export function coolClimate(): void {
   calmClimate()
 }
 
-const COLD = /\b(chilly|cold|freezing|frozen|brr+|campfire|bonfire)\b/i
+const COLD = /\b(chilly|cold|freezing|frozen|brr+|camp ?fire|bonfire)\b/i
 const OUT = /\b(put (it|the fire) out|douse|extinguish|snuff|too (hot|warm))\b/i
 
 /** Someone asking how to build a snowman. */
@@ -43,4 +43,49 @@ export const asksForSnowman = (line: string): boolean => /\bsnow ?m[ae]n\b/i.tes
 export function fireRequest(line: string): 'light' | 'out' | null {
   if (OUT.test(line)) return 'out'
   return COLD.test(line) ? 'light' : null
+}
+
+/** The lines the terminal lists as easter eggs and offers to finish. */
+export const WEATHER_LINES: Record<string, string> = {
+  "it's chilly": 'light a campfire',
+  'put it out': 'put out the campfire',
+  snowman: 'build one when it snows',
+}
+
+/** What is left to type of a weather line, or null if `typed` starts none of them. */
+export function finishWeather(typed: string): { full: string; suffix: string } | null {
+  const start = typed.toLowerCase().replace(/’/g, "'")
+  if (start.length < 2) return null
+  for (const full of Object.keys(WEATHER_LINES)) {
+    if (start === full) return null
+    if (full.startsWith(start)) return { full, suffix: full.slice(start.length) }
+    // "its chilly" is one apostrophe short.
+    const bare = full.replace("'", '')
+    if (bare !== start && bare.startsWith(start)) return { full, suffix: full.slice(start.length + 1) }
+  }
+  return null
+}
+
+const SPELLINGS = ['chilly', 'freezing', 'campfire', 'bonfire', 'snowman', 'extinguish']
+
+const swapped = (a: string, b: string, i: number): boolean =>
+  a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2)
+
+/** One letter wrong, missing, extra, or swapped with its neighbor. */
+function oneSlip(a: string, b: string): boolean {
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || swapped(a, b, i)
+}
+
+/** Fixes a one-letter typo in a line about the fire or the snowman. Other lines come back unchanged. */
+export function fixWeatherTypo(line: string): string {
+  if (fireRequest(line) || asksForSnowman(line)) return line
+  if (oneSlip(line.toLowerCase(), 'put it out')) return 'put it out'
+  return line.replace(/[a-z]+/gi, (word) => {
+    const w = word.toLowerCase()
+    // "cold" is one letter from "code" and "gold", so only swapped letters count.
+    if (w === 'clod' || w === 'codl' || w === 'ocld') return 'cold'
+    return SPELLINGS.find((right) => oneSlip(w, right)) ?? word
+  })
 }

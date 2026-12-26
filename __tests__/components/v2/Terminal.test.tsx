@@ -24,7 +24,7 @@ const removed = ['pwd', 'projects', 'project', 'experience', 'gear', 'll', 'soci
 test('the registry contains exactly the approved 27 commands and each menu has its own list', () => {
   const { commands, ctx } = setup()
   expect(Object.keys(commands).sort()).toEqual([...essentials, ...extras, ...eggs, 'extras', 'egg'].sort())
-  for (const [name, expected] of Object.entries({ help: essentials, extras, egg: eggs })) {
+  for (const [name, expected] of Object.entries({ help: essentials, extras, egg: [...eggs, "it's", 'put', 'snowman'] })) {
     commands[name].run([], ctx)
     const { container } = render(ctx.node.mock.calls[0][0])
     expect(Array.from(container.querySelectorAll('.k'), el => el.textContent?.split(' ')[0])).toEqual(expected)

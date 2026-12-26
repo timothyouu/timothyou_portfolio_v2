@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import Terminal, { type TerminalApi } from '@/components/v2/Terminal'
-import { asksForSnowman, climate, fireRequest } from '@/lib/v2/climate'
+import { asksForSnowman, climate, finishWeather, fireRequest, fixWeatherTypo } from '@/lib/v2/climate'
 import * as engine from '@/lib/v2/campfire'
 import { createSnowYard } from '@/lib/v2/snowman'
 import { createWind } from '@/lib/v2/wind'
@@ -181,4 +181,32 @@ test('wind rises and dies away, and a weaker gust blows less', () => {
   }
   expect(peak(0.35)).toBeGreaterThan(0)
   expect(peak(0.35)).toBeLessThan(peak(1) / 2)
+})
+
+test.each([
+  ["it's chily", "it's chilly"], ['its chlily', 'its chilly'], ['campfrie', 'campfire'], ['frezing', 'freezing'],
+  ['so codl', 'so cold'], ['snowmna', 'snowman'], ['build a snoman', 'build a snowman'], ['put it otu', 'put it out'],
+])('"%s" is corrected to "%s"', (typed, fixed) => {
+  expect(fixWeatherTypo(typed)).toBe(fixed)
+})
+
+test.each(["it's chilly", 'code', 'gold', 'confirm', 'snow', 'put it on', 'hello', 'projects', ''])('"%s" is left alone', (line) => {
+  expect(fixWeatherTypo(line)).toBe(line)
+})
+
+test.each([['it', "'s chilly"], ['its c', 'hilly'], ['It’s ch', 'illy'], ['put i', 't out'], ['sn', 'owman']])('"%s" is finished with "%s"', (typed, suffix) => {
+  expect(finishWeather(typed)?.suffix).toBe(suffix)
+})
+
+test('Tab finishes a weather line, and a typo still lights the fire', async () => {
+  render(<Terminal open onClose={jest.fn()} api={api} />)
+  const input = screen.getByRole('textbox')
+  fireEvent.change(input, { target: { value: 'its ch' } })
+  fireEvent.keyDown(input, { key: 'Tab' })
+  expect(input).toHaveValue("it's chilly")
+  await run("it's chily")
+  expect(screen.getByRole('dialog')).toHaveClass('lit')
+  expect(screen.getByText("it's chilly")).toBeInTheDocument()
+  await run('open snowmna')
+  expect(screen.getByText(/no project "snowmna"/)).toBeInTheDocument()
 })
