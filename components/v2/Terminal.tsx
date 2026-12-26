@@ -3,7 +3,7 @@
 import { lazy, Suspense, useMemo, useState, useEffect, useLayoutEffect, useRef, Fragment, type ReactNode } from 'react'
 import { LINKS } from '@/data/v2/config'
 import { HOME_PROJECTS } from '@/data/v2/projects'
-import { coolClimate, fireRequest } from '@/lib/v2/climate'
+import { asksForSnowman, coolClimate, fireRequest } from '@/lib/v2/climate'
 import Changelog from './Changelog'
 
 export type TerminalApi = {
@@ -515,7 +515,10 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
       ctx.ok('come sit by the fire.');
       ctx.out('say "put it out" when you\'re warm.');
     } else {
-      setFire((f) => ({ ...f, lit: false, logs: 0, rise: 0 }));
+      // A terminal made taller by hand stays lifted if its prompt would drop off the screen.
+      const height = parseFloat(winRef.current?.style.height || '') || 360;
+      const over = Math.max(0, pos.y + height + 20 - window.innerHeight);
+      setFire((f) => ({ ...f, lit: false, logs: 0, rise: Math.min(f.rise, over) }));
       ctx.ok('fire out. bundle up.');
     }
   };
@@ -535,6 +538,10 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
       if (Object.prototype.hasOwnProperty.call(commands, name)) {
         try { cmd.run(tokens.slice(1), ctx); }
         catch (e: any) { ctx.err('error: ' + e.message); }
+      } else if (asksForSnowman(raw)) {
+        const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (snow && !still) ctx.ok('drag the snow below to roll a ball. stack three.');
+        else ctx.out('no snow to roll right now.');
       } else if (request) {
         tendFire(request, ctx);
       } else {
@@ -582,7 +589,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
   return (
     <div
       ref={winRef}
-      className={`term-win${fire.lit && !game ? ' lit' : ''}`}
+      className={`term-win${fire.lit && !game ? ' lit' : ''}${snow ? ' snowy' : ''}`}
       onContextMenu={event => {
         if (ActiveGame && event.target instanceof Element && event.target.closest('button')) {
           event.preventDefault()
@@ -593,7 +600,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
       style={{
         left: pos.x,
         top: pos.y,
-        marginTop: fire.lit && !game ? -fire.rise : undefined,
+        marginTop: fire.rise && !game ? -fire.rise : undefined,
         ...(vv ? { ['--term-h']: `${vv.h}px`, ['--term-top']: `${vv.top}px` } as React.CSSProperties : {}),
       }}
     >
@@ -623,7 +630,8 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
         }}>
           {(snow || fire.used) && (
             <Suspense fallback={null}>
-              <Campfire win={winRef} mid={midRef} lit={fire.lit} snow={snow} logs={fire.logs} />
+              <Campfire win={winRef} mid={midRef} lit={fire.lit} snow={snow} logs={fire.logs}
+                onSnowman={() => ctxFor().ok('you built a snowman. keep it away from the fire.')} />
             </Suspense>
           )}
           <div className="term-body" ref={bodyRef}>

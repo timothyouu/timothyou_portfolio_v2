@@ -11,10 +11,13 @@ type Props = {
   snow: boolean
   /** Goes up each time another log is thrown on. */
   logs: number
+  onSnowman: () => void
 }
 
 /** ASCII campfire behind the terminal's text. Its warmth reaches the whole page. */
-export default function Campfire({ win, mid, lit, snow, logs }: Props) {
+export default function Campfire({ win, mid, lit, snow, logs, onSnowman }: Props) {
+  const built = useRef(onSnowman)
+  const yard = useRef<HTMLCanvasElement>(null)
   const fire = useRef<HTMLCanvasElement>(null)
   const front = useRef<HTMLCanvasElement>(null)
   const halo = useRef<HTMLDivElement>(null)
@@ -22,11 +25,13 @@ export default function Campfire({ win, mid, lit, snow, logs }: Props) {
   const aura = useRef<HTMLDivElement>(null)
   const engine = useRef<Engine | null>(null)
 
+  useEffect(() => { built.current = onSnowman })
   useEffect(() => {
-    if (!win.current || !mid.current || !fire.current || !front.current || !halo.current || !tint.current || !aura.current) return
+    if (!win.current || !mid.current || !fire.current || !yard.current || !front.current || !halo.current || !tint.current || !aura.current) return
     engine.current = createCampfire({
-      win: win.current, mid: mid.current, fire: fire.current, front: front.current,
+      win: win.current, mid: mid.current, fire: fire.current, yard: yard.current, front: front.current,
       halo: halo.current, tint: tint.current, aura: aura.current,
+      onSnowman: () => built.current(),
     })
     return () => { engine.current?.destroy(); engine.current = null }
   }, [win, mid])
@@ -40,6 +45,7 @@ export default function Campfire({ win, mid, lit, snow, logs }: Props) {
   return (
     <>
       <canvas ref={fire} className="campfire" aria-hidden="true" />
+      <canvas ref={yard} className="campfire" aria-hidden="true" />
       {/* Outside the terminal, which clips its contents and can be transformed. */}
       {createPortal(
         <div aria-hidden="true">

@@ -1,13 +1,17 @@
-import { calmClimate, climate } from './climate'
+import { calmClimate, climate, windAt } from './climate'
+import { createSnowYard } from './snowman'
+import { createWind } from './wind'
 
 export type CampfireParts = {
   win: HTMLElement // the terminal window
   mid: HTMLElement // the part of it the fire burns in
   fire: HTMLCanvasElement
+  yard: HTMLCanvasElement // snow on the terminal's floor
   front: HTMLCanvasElement
   halo: HTMLElement
   tint: HTMLElement
   aura: HTMLElement
+  onSnowman: () => void
 }
 
 export type Campfire = {
@@ -22,9 +26,7 @@ type Layer = { el: HTMLCanvasElement; g: CanvasRenderingContext2D; w: number; h:
 type Drop = { x: number; y: number; v: number; life: number }
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; span: number; phase: number; snow: boolean }
 type Puff = { x: number; y: number; life: number; phase: number; char: string }
-type Streak = { y: number; delay: number; speed: number; length: number; phase: number; loopAt: number }
-type Gust = { start: number; power: number; streaks: Streak[]; hit: boolean }
-type Box = { left: number; top: number; bottom: number; width: number; height: number; snowY: number; phone: boolean }
+type Box = { left: number; top: number; bottom: number; width: number; height: number; midLeft: number; midTop: number; phone: boolean }
 
 const clamp = (v: number, min = 0, max = 1): number => Math.max(min, Math.min(max, v))
 const random = (min: number, max: number): number => min + Math.random() * (max - min)
@@ -71,8 +73,8 @@ const FLAME_HALF_WIDTH = 104
 const FLAME_FRAME = 1 / 20 // stepped, so it reads as typed characters
 const SNOW_COL = 7.8
 const SNOW_ROW = 11
-const GUST_SECONDS = 2.7
-const LOOP_RADIUS = 23
+const LIT_AREA = 580 * 500 // the terminal's size when the fire is first lit
+const REACH = 74 // how far the cursor parts flames and smoke
 
 const drift = (i: number, count: number): number => {
   const edge = Math.min(i, count - 1 - i)
@@ -87,10 +89,13 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   const frontContext = parts.front.getContext('2d')
   const bloom = document.createElement('canvas')
   const bloomContext = bloom.getContext('2d')
-  if (!fireContext || !frontContext || !bloomContext) return null
+  const yardContext = parts.yard.getContext('2d')
+  if (!yardContext || !fireContext || !frontContext || !bloomContext) return null
 
   const fire: Layer = { el: parts.fire, g: fireContext, w: 0, h: 0 }
   const front: Layer = { el: parts.front, g: frontContext, w: 0, h: 0 }
+  const floor: Layer = { el: parts.yard, g: yardContext, w: 0, h: 0 }
+  const wind = createWind()
   const fontStyle = getComputedStyle(parts.front)
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
 
@@ -105,7 +110,12 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   let leanSpeed = 0
   let flare = 0
   let flicker = 1
-  let gust: Gust | null = null
+  let gustHit = true
+  let size = 1 // how big the terminal is, and so the fire and its light
+  let reach = 0
+  let swipeRest = 0
+  let rolling = false
+  const cursor = { x: -999, y: -999, vx: 0, vy: 0, at: 0 }
   let nextGust = 6
   let lastFlame = -1
   let caps: number[] = []
@@ -113,7 +123,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   let drops: Drop[] = []
   let sparks: Spark[] = []
   let puffs: Puff[] = []
-  let box: Box = { left: 0, top: 0, bottom: 0, width: 0, height: 0, snowY: 0, phone: false }
+  let box: Box = { left: 0, top: 0, bottom: 0, width: 0, height: 0, midLeft: 0, midTop: 0, phone: false }
   let frameId = 0
   let last = 0
 
@@ -141,11 +151,12 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     const w = win.getBoundingClientRect()
     const m = mid.getBoundingClientRect()
     const phone = window.innerWidth <= PHONE
-    // A phone's terminal has no edge to settle on, so snow gathers on the prompt.
-    box = { left: w.left, top: w.top, bottom: w.bottom, width: w.width, height: w.height, phone, snowY: phone ? m.bottom : w.top }
+    box = { left: w.left, top: w.top, bottom: w.bottom, width: w.width, height: w.height, midLeft: m.left, midTop: m.top, phone }
+    size = phone ? 1 : clamp(Math.sqrt(w.width * w.height / LIT_AREA), 0.5, 1.8)
     climate.x = m.left + m.width / 2
     climate.y = m.bottom - FIRE_FLOOR
-    const count = snow ? Math.round(w.width / SNOW_COL) : 0
+    // A phone's terminal fills the window, so it has no edges to settle on.
+    const count = snow && !phone ? Math.round(w.width / SNOW_COL) : 0
     if (caps.length !== count) {
       const bare = lit || heat > 0.3
       caps = Array.from({ length: count }, (_, i) => bare ? 0 : drift(i, count))
@@ -153,66 +164,22 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     }
   }
 
-  // One gust crosses left to right. Flames, sparks and snow all read this number.
-  const windAt = (x: number): number => {
-    if (!gust) return 0
-    const progress = (time - gust.start - x / window.innerWidth * 0.9) / GUST_SECONDS
-    if (progress <= 0 || progress >= 1) return 0
-    return Math.sin(Math.PI * progress ** 0.7) ** 1.4 * gust.power * (0.82 + 0.18 * Math.sin(time * 13))
-  }
-
   const startGust = (): void => {
     const count = Math.round(clamp(window.innerHeight / 105, 5, 9))
-    const streaks: Streak[] = Array.from({ length: count }, (_, i) => ({
-      y: (i + random(0.2, 0.8)) * window.innerHeight / count,
-      delay: random(0, 1.1), speed: random(520, 760), length: random(190, 360), phase: random(0, 6),
-      loopAt: Math.random() < 0.7 ? random(0.2, 0.8) * window.innerWidth : Infinity,
-    }))
     // One streak always runs straight through the flames.
-    if (lit) streaks.push({ y: climate.y - 62, delay: 0.1, speed: 640, length: 330, phase: 0, loopAt: climate.x + 95 })
-    gust = { start: time, power: random(0.85, 1.1), streaks, hit: false }
-  }
-
-  const alongStreak = (streak: Streak, distance: number): [number, number] => {
-    const ring = Math.PI * 2 * LOOP_RADIUS
-    const wave = (x: number): number => streak.y + Math.sin(x * 0.009 + streak.phase) * 13
-    if (distance < streak.loopAt) return [distance, wave(distance)]
-    if (distance < streak.loopAt + ring) {
-      const angle = (distance - streak.loopAt) / LOOP_RADIUS
-      return [streak.loopAt + LOOP_RADIUS * Math.sin(angle), wave(streak.loopAt) - LOOP_RADIUS * (1 - Math.cos(angle))]
-    }
-    return [distance - ring, wave(distance - ring)]
+    wind.blow(random(0.85, 1.1), count, { x: climate.x, y: climate.y - 62 })
+    gustHit = false
   }
 
   const drawWind = (g: CanvasRenderingContext2D): void => {
-    if (!gust) return
     const mode = theme()
     g.font = font(500, 13)
-    for (const streak of gust.streaks) {
-      const head = (time - gust.start - streak.delay) * streak.speed
-      const seen = new Set<string>()
-      for (let back = 0; back < streak.length && back <= head; back += 5) {
-        const [x, y] = alongStreak(streak, head - back)
-        const [x2, y2] = alongStreak(streak, head - back + 4)
-        const col = Math.round(x / 8)
-        const row = Math.round(y / 13)
-        const key = `${col},${row}`
-        if (seen.has(key)) continue
-        seen.add(key)
-        const angle = Math.atan2(y2 - y, x2 - x)
-        const steep = Math.abs(Math.sin(angle))
-        const char = steep < 0.42 ? ((col + row) % 3 ? '~' : '-')
-          : steep > 0.9 ? (y2 < y ? ')' : '(')
-          : Math.sin(angle) * Math.cos(angle) > 0 ? '\\' : '/'
-        // Air that has passed the fire carries its warmth for a while.
-        const past = x - climate.x
-        const warm = past > -20 && past < 260 && Math.abs(y - climate.y + 60) < 95 ? flame * (1 - past / 270) : 0
-        g.globalAlpha = (1 - back / streak.length) ** 1.1 * 0.8
-        g.fillStyle = warm > 0.15 ? HEAT[mode][clamp(Math.round(warm * 6), 1, 6)] : INK[mode].wind
-        g.fillText(char, col * 8, row * 13)
-      }
-    }
-    g.globalAlpha = 1
+    wind.draw(g, 0.8, (x, y) => {
+      // Air that has passed the fire carries its warmth for a while.
+      const past = x - climate.x
+      const warm = past > -20 && past < 260 && Math.abs(y - climate.y + 60) < 95 ? flame * (1 - past / 270) : 0
+      return warm > 0.15 ? HEAT[mode][clamp(Math.round(warm * 6), 1, 6)] : INK[mode].wind
+    })
   }
 
   const throwSparks = (count: number, push = 0): void => {
@@ -239,13 +206,13 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
         else if (heat < 0.3) pile[i] = before + (full - before) * dt * 0.25
         if (pile[i] < before && Math.random() < dt * 0.75 * thaw) drops.push({ x, y: dripY, v: random(10, 40), life: 1 })
       }
-      settle(caps, drift(i, count), 0.8, box.phone ? box.snowY - 4 : box.top + 6)
-      if (!box.phone) settle(icicles, icicle(i), 0.9, box.bottom + icicles[i] * SNOW_ROW)
+      settle(caps, drift(i, count), 0.8, box.top + 6)
+      settle(icicles, icicle(i), 0.9, box.bottom + icicles[i] * SNOW_ROW)
 
       // A gust skims loose snow off the top.
-      const wind = windAt(x)
-      if (caps[i] > 0.8 && Math.random() < wind * dt * 1.3) {
-        sparks.push({ x, y: box.snowY - caps[i] * SNOW_ROW, vx: random(120, 260) * wind, vy: random(-45, 5), life: 1, span: random(0.7, 1.3), phase: 0, snow: true })
+      const blowing = windAt(x)
+      if (caps[i] > 0.8 && Math.random() < blowing * dt * 1.3) {
+        sparks.push({ x, y: box.top - caps[i] * SNOW_ROW, vx: random(120, 260) * blowing, vy: random(-45, 5), life: 1, span: random(0.7, 1.3), phase: 0, snow: true })
       }
 
       g.fillStyle = thaw > 0.25 && hash(i, Math.floor(time * 5)) < thaw * 0.35 ? water : snowInk
@@ -253,9 +220,8 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
         const left = caps[i] - row
         g.globalAlpha = left < 1 ? 0.55 + left * 0.4 : 0.95
         const char = left < 0.3 ? '.' : left < 0.55 ? ':' : left < 1 ? '*' : '*%#'[Math.floor(hash(i, row) * 3)]
-        g.fillText(char, x, box.snowY - 2 - row * (SNOW_ROW - 2))
+        g.fillText(char, x, box.top - 2 - row * (SNOW_ROW - 2))
       }
-      if (box.phone) continue
       g.globalAlpha = 0.85
       for (let row = 0; row < icicles[i]; row++) {
         const left = icicles[i] - row
@@ -265,18 +231,28 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
 
     g.fillStyle = water
     drops = drops.filter((drop) => {
-      const onGlass = drop.y < box.bottom && !box.phone // clings, then lets go
+      const onGlass = drop.y < box.bottom // clings, then lets go
       drop.v += (onGlass ? 45 : 620) * dt
       drop.y += drop.v * dt
       if (!onGlass) drop.x += windAt(drop.x) * 140 * dt
-      if (box.phone) drop.life -= dt * 2
-      else if (onGlass) drop.life -= dt * 0.55
+      if (onGlass) drop.life -= dt * 0.55
       if (drop.life <= 0 || drop.y > window.innerHeight + 10) return false
       g.globalAlpha = (onGlass ? 0.55 : 0.9) * drop.life
       g.fillText(onGlass ? (drop.v > 70 ? ';' : ',') : "'", drop.x, drop.y)
       return true
     })
     g.globalAlpha = 1
+  }
+
+  /** Pushes a spark or a puff away from the cursor and along with its motion. */
+  const stir = (thing: { x: number; y: number }, dt: number): [number, number] => {
+    const dx = thing.x - cursor.x
+    const dy = thing.y - cursor.y
+    const distance = Math.hypot(dx, dy)
+    if (distance > REACH) return [0, 0]
+    const near = (1 - distance / REACH) * dt
+    const away = 190 / (distance + 8)
+    return [(dx * away + cursor.vx * 1.5) * near, (dy * away + cursor.vy * 1.5) * near]
   }
 
   const drawParticles = (dt: number, g: CanvasRenderingContext2D): void => {
@@ -288,6 +264,9 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
       if (spark.life <= 0) return false
       spark.vx += (windAt(spark.x) * 420 - spark.vx * 0.9 + sway) * dt
       spark.vy += (spark.snow ? 60 : -14) * dt
+      const [pushX, pushY] = spark.snow ? [0, 0] : stir(spark, dt)
+      spark.vx += pushX * 4
+      spark.vy += pushY * 4
       spark.x += spark.vx * dt
       spark.y += spark.vy * dt
       g.globalAlpha = clamp(spark.life * 1.6)
@@ -302,6 +281,9 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
       if (puff.life <= 0) return false
       puff.x += (Math.sin(time * 1.5 + puff.phase) * 10 + windAt(puff.x) * 260) * dt
       puff.y -= 34 * dt
+      const [pushX, pushY] = stir(puff, dt)
+      puff.x += pushX
+      puff.y += pushY
       g.globalAlpha = puff.life * 0.55
       g.fillText(puff.char, puff.x, puff.y)
       return true
@@ -324,7 +306,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     const glow = flame * flicker
 
     // Firelight on the back wall of the terminal.
-    const wall = g.createRadialGradient(centre + lean * 40, floor - 40, 6, centre + lean * 30, floor - 40, Math.max(w, h) * 0.72)
+    const wall = g.createRadialGradient(centre + lean * 40, floor - 40, 6, centre + lean * 30, floor - 40, Math.max(w, h) * 0.72 * Math.min(1, size))
     if (dark) {
       wall.addColorStop(0, `rgba(255,122,28,${0.42 * glow})`)
       wall.addColorStop(0.35, `rgba(214,70,12,${0.2 * glow})`)
@@ -358,7 +340,10 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
       [0.38, 0.28, 0.34 + noise(time * 1.5, 70) * 0.42],
       [0.12, 0.26, 0.7 + noise(time * 1.1, 80) * 0.5],
     ]
-    const tall = Math.min(172, h * 0.56) * (1 + flare * 0.3) * (1 - Math.min(0.32, Math.abs(lean) * 0.22)) * flame
+    const tall = Math.min(172 * size, h * 0.56) * (1 + flare * 0.3) * (1 - Math.min(0.32, Math.abs(lean) * 0.22)) * flame
+    const halfWidth = FLAME_HALF_WIDTH * clamp(size, 0.7, 1.35)
+    const cursorX = cursor.x - box.midLeft - centre
+    const cursorY = floor + 4 - (cursor.y - box.midTop)
     const cols = Math.ceil(w / FLAME_COL / 2)
     const flutter = Math.floor(time * 9)
     g.font = font(700, 13)
@@ -366,7 +351,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
       const up = row * FLAME_ROW / tall
       const bend = lean * up ** 1.35 * 1.15 + (noise(up * 1.8 - time * 1.5, 40) - 0.5) * 0.5 * up
       for (let col = -cols; col <= cols; col++) {
-        const x = col * FLAME_COL / FLAME_HALF_WIDTH - bend
+        const x = col * FLAME_COL / halfWidth - bend
         if (Math.abs(x) > 1.05) continue
         let body = 0
         for (const [middle, width, height] of tongues) {
@@ -379,7 +364,11 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
         const u = x * 3.6 + 20
         const v = up * 2.6 - time * 2.7
         const lick = noise(u, v) * 0.62 + noise(u * 2.1 + 7, v * 2.1) * 0.38 - 0.5
-        const burn = clamp(body * 0.86 + lick * (0.5 + up * 0.75) - (body <= 0 ? 0.16 : 0))
+        // Flames part around the cursor.
+        const dx = col * FLAME_COL - cursorX
+        const dy = row * FLAME_ROW - cursorY
+        const parted = Math.exp(-(dx * dx + dy * dy) / 760)
+        const burn = clamp(body * 0.86 + lick * (0.5 + up * 0.75) - (body <= 0 ? 0.16 : 0) - parted * 0.95)
         if (burn < 0.1) continue
         g.fillStyle = heatInk[clamp(Math.floor(burn * 8.2), 0, 7)]
         g.globalAlpha = clamp(0.45 + burn)
@@ -402,7 +391,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
 
   // These layers are painted once by CSS. Frames only move and fade them.
   const warmPage = (): void => {
-    const warmth = flame * (0.35 + 0.65 * Math.min(1, heat * 2))
+    const warmth = clamp(0.35 + size * 0.65, 0.5, 1) * flame * (0.35 + 0.65 * Math.min(1, heat * 2))
     const at = `translate(${climate.x + lean * 60}px, ${climate.y - 40}px)`
     halo.style.transform = at
     tint.style.transform = at
@@ -410,38 +399,68 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     tint.style.opacity = String(warmth * (0.85 + flicker * 0.15))
     aura.style.opacity = String(box.phone ? 0 : warmth * flicker)
     aura.style.transform = `translate(${box.left}px, ${box.top}px)`
+    // Resizing the terminal changes how far the light carries.
+    const carries = Math.round(size ** 1.3 * 20) / 20
+    if (carries !== reach) {
+      reach = carries
+      for (const el of [halo, tint, aura]) el.style.setProperty('--reach', String(reach))
+    }
     const width = `${box.width}px`
     const height = `${box.height}px`
     if (aura.style.width !== width) aura.style.width = width
     if (aura.style.height !== height) aura.style.height = height
   }
 
+  const yard = createSnowYard({
+    onBuilt: parts.onSnowman,
+    shed(x, y, kind) {
+      const at = { x: box.midLeft + x, y: box.midTop + y }
+      if (kind === 'water') drops.push({ ...at, v: random(10, 40), life: 1 })
+      else sparks.push({ ...at, vx: random(-90, 90), vy: random(-90, -10), life: 1, span: random(0.6, 1.2), phase: 0, snow: true })
+    },
+  })
+
   const step = (dt: number): void => {
     time += dt
     flame = clamp(flame + (lit ? dt / 1.5 : -dt / 1.1))
     heat = clamp(heat + (lit ? dt / 7 : -dt / 3.5))
-    if (gust && time - gust.start > 5) {
-      gust = null
-      nextGust = time + random(7, 13)
+    wind.step(dt)
+    if (lit && time > nextGust) {
+      startGust()
+      nextGust = time + random(12, 18)
     }
-    if (!gust && time > nextGust && (lit || snow)) startGust()
+    if (performance.now() - cursor.at > 60) {
+      cursor.vx *= Math.exp(-dt * 9)
+      cursor.vy *= Math.exp(-dt * 9)
+    }
+    // How squarely the cursor is in the flames.
+    const touch = Math.max(0, 1 - Math.abs(cursor.x - climate.x) / 130) * (cursor.y < climate.y + 20 && cursor.y > climate.y - 190 * size ? 1 : 0)
+    swipeRest -= dt
+    if (flame > 0.5 && touch > 0.2 && swipeRest < 0 && Math.hypot(cursor.vx, cursor.vy) > 480) {
+      swipeRest = 0.25
+      throwSparks(9, clamp(cursor.vx / 900, -1, 1))
+    }
 
     // The flame is a spring: it lies over in the wind, swings back, then flares.
-    const wind = windAt(climate.x)
-    leanSpeed += ((wind * 1.05 - lean) * 46 - leanSpeed * 6.5) * dt
+    const blowing = windAt(climate.x)
+    leanSpeed += ((blowing * 1.05 + touch * clamp(cursor.vx / 700, -1.2, 1.2) - lean) * 46 - leanSpeed * 6.5) * dt
     lean += leanSpeed * dt
-    if (gust && !gust.hit && wind > 0.55) {
-      gust.hit = true
+    if (!gustHit && blowing > 0.55) {
+      gustHit = true
       if (flame > 0.5) throwSparks(26, 1)
     }
-    const rebound = gust?.hit && wind < 0.3 && time - gust.start < 4.4 ? 1 : 0
+    const rebound = gustHit && blowing < 0.3 && wind.age() < 4.4 ? 1 : 0
     flare += (rebound - flare) * dt * 3.2
-    flicker = clamp(0.8 + (noise(time * 5.5, 1) - 0.5) * 0.38 + (noise(time * 13, 2) - 0.5) * 0.16 + flare * 0.2 - wind * 0.2, 0.35, 1.15)
+    flicker = clamp(0.8 + (noise(time * 5.5, 1) - 0.5) * 0.38 + (noise(time * 13, 2) - 0.5) * 0.16 + flare * 0.2 - blowing * 0.2, 0.35, 1.15)
 
     if (Math.random() < dt * 7 * flame) throwSparks(1)
     const smoking = lit ? flame < 0.6 : flame > 0
     if (smoking && Math.random() < dt * 22) {
       puffs.push({ x: climate.x + random(-30, 30), y: climate.y - 12, life: 1, phase: random(0, 6), char: pick('~()o.') })
+    }
+    // A little smoke always curls off the tips.
+    if (lit && flame > 0.6 && Math.random() < dt * 5) {
+      puffs.push({ x: climate.x + lean * 60 + random(-14, 14), y: climate.y - 125 * size, life: 0.85, phase: random(0, 6), char: pick('~()o.') })
     }
   }
 
@@ -449,9 +468,13 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     climate.flame = flame
     climate.heat = heat
     measure()
+    if (snow) yard.step(dt, heat, lit, mid.clientWidth, mid.clientHeight)
     fit(fire)
     fit(front)
     drawFire()
+    fit(floor)
+    if (!snow) floor.g.clearRect(0, 0, floor.w, floor.h)
+    else yard.draw({ g: floor.g, w: floor.w, h: floor.h, dark: theme() === 'dark', family: fontStyle.fontFamily })
     front.g.clearRect(0, 0, front.w, front.h)
     front.g.textAlign = 'center'
     drawSnowOnTerminal(dt, front.g)
@@ -460,7 +483,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     warmPage()
   }
 
-  const resting = (): boolean => !lit && !snow && !gust && flame + heat === 0 && drops.length + sparks.length + puffs.length === 0
+  const resting = (): boolean => !lit && !snow && wind.age() > 5 && flame + heat === 0 && drops.length + sparks.length + puffs.length === 0
 
   const frame = (now: number): void => {
     const dt = Math.min(0.05, (now - last) / 1000)
@@ -476,7 +499,6 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     heat = flame
     lean = leanSpeed = flare = 0
     flicker = 0.95
-    gust = null
     caps = []
     icicles = []
     drops = []
@@ -499,6 +521,56 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   }
   const refresh = (): void => { if (reduced?.matches) renderStill() }
 
+  const inTerminal = (event: PointerEvent | Touch): [number, number] => {
+    const m = mid.getBoundingClientRect()
+    return [event.clientX - m.left, event.clientY - m.top]
+  }
+  const pointerMoved = (event: PointerEvent): void => {
+    if (reduced?.matches) return
+    const now = performance.now()
+    const elapsed = Math.max(8, now - cursor.at) / 1000
+    // Ease into the new speed, and ignore the jump when a cursor first arrives.
+    const fresh = elapsed > 0.2
+    cursor.vx = fresh ? 0 : cursor.vx * 0.6 + (event.clientX - cursor.x) / elapsed * 0.4
+    cursor.vy = fresh ? 0 : cursor.vy * 0.6 + (event.clientY - cursor.y) / elapsed * 0.4
+    cursor.x = event.clientX
+    cursor.y = event.clientY
+    cursor.at = now
+    if (!snow) return
+    const [x, y] = inTerminal(event)
+    if (rolling) yard.move(x, y)
+    else if (event.target instanceof Node && mid.contains(event.target)) mid.style.cursor = yard.hover(x, y) ?? ''
+  }
+  const pressed = (event: PointerEvent): void => {
+    if (event.button !== 0 || reduced?.matches || (event.target instanceof Element && event.target.closest('a, button'))) return
+    const [x, y] = inTerminal(event)
+    if (snow && yard.press(x, y)) {
+      rolling = true
+      mid.style.cursor = 'grabbing'
+    } else if (lit && Math.hypot(event.clientX - climate.x, event.clientY - climate.y) < 90) {
+      flare = 1.2
+      throwSparks(14)
+    }
+  }
+  const released = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') cursor.x = cursor.y = -999
+    if (!rolling) return
+    rolling = false
+    mid.style.cursor = ''
+    yard.release()
+  }
+  const left = (): void => { cursor.x = cursor.y = -999 }
+  // Rolling snow on a touch screen must not scroll the terminal or raise the keyboard.
+  const touched = (event: TouchEvent): void => {
+    if (snow && (rolling || yard.hover(...inTerminal(event.touches[0])))) event.preventDefault()
+  }
+  mid.addEventListener('pointerdown', pressed)
+  mid.addEventListener('touchstart', touched, { passive: false })
+  window.addEventListener('pointermove', pointerMoved, { passive: true })
+  window.addEventListener('pointerup', released)
+  window.addEventListener('pointercancel', released)
+  document.documentElement.addEventListener('pointerleave', left)
+
   // Without a running loop, the still picture has to be told when to redraw.
   const resized = new ResizeObserver(refresh)
   resized.observe(mid)
@@ -506,7 +578,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   rethemed.observe(document.body, { attributes: true, attributeFilter: ['class'] })
   window.addEventListener('resize', refresh)
   reduced?.addEventListener('change', wake)
-  climate.wind = windAt
+  climate.gust = wind.at
 
   return {
     light(on) {
@@ -529,6 +601,13 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
       resized.disconnect()
       rethemed.disconnect()
       window.removeEventListener('resize', refresh)
+      mid.removeEventListener('pointerdown', pressed)
+      mid.removeEventListener('touchstart', touched)
+      window.removeEventListener('pointermove', pointerMoved)
+      window.removeEventListener('pointerup', released)
+      window.removeEventListener('pointercancel', released)
+      document.documentElement.removeEventListener('pointerleave', left)
+      mid.style.cursor = ''
       reduced?.removeEventListener('change', wake)
       calmClimate()
     },

@@ -12,7 +12,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-25',
     changes: [
       "tell the terminal it's chilly and it lights an ASCII campfire that warms the page, bends in the wind, and melts the snow. say put it out when you're done",
-      'snow and icicles now settle on the terminal over the holidays',
+      'the flames and smoke move with your cursor, and a bigger terminal gives off more light',
+      'snow and icicles now settle on the terminal over the holidays. roll the snow into balls and stack three to build a snowman',
+      'a light breeze blows through the snow',
     ],
   },
   {

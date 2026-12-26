@@ -10,16 +10,21 @@ export type Climate = {
   /** The fire's position in the window. */
   x: number
   y: number
-  /** Gust strength at a horizontal position, 0 when the air is still. */
-  wind: (x: number) => number
+  /** The campfire's own gusts, by horizontal position. */
+  gust: (x: number) => number
+  /** The gentler wind that comes with the snow, fire or no fire. */
+  breeze: (x: number) => number
 }
 
 const still = (): number => 0
 
-export const climate: Climate = { flame: 0, heat: 0, x: 0, y: 0, wind: still }
+export const climate: Climate = { flame: 0, heat: 0, x: 0, y: 0, gust: still, breeze: still }
+
+/** Wind strength at a horizontal position, 0 when the air is still. */
+export const windAt = (x: number): number => climate.gust(x) + climate.breeze(x)
 
 export function calmClimate(): void {
-  climate.wind = still
+  climate.gust = still
 }
 
 export function coolClimate(): void {
@@ -30,6 +35,9 @@ export function coolClimate(): void {
 
 const COLD = /\b(chilly|cold|freezing|frozen|brr+|campfire|bonfire)\b/i
 const OUT = /\b(put (it|the fire) out|douse|extinguish|snuff|too (hot|warm))\b/i
+
+/** Someone asking how to build a snowman. */
+export const asksForSnowman = (line: string): boolean => /\bsnow ?m[ae]n\b/i.test(line)
 
 /** Reads a line typed into the terminal as a request about the fire. */
 export function fireRequest(line: string): 'light' | 'out' | null {

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { climate } from '@/lib/v2/climate'
+import { climate, windAt } from '@/lib/v2/climate'
+import { createWind } from '@/lib/v2/wind'
 
 type Flake = { x: number; y: number; depth: number; phase: number; melt: number }
 
@@ -23,6 +24,9 @@ export default function Snow() {
     let height = 0
     let frameId = 0
     let last = 0
+    const breeze = createWind()
+    let untilBreeze = 4
+    climate.breeze = breeze.at
 
     const resize = (): void => {
       const w = canvas.clientWidth
@@ -56,9 +60,18 @@ export default function Snow() {
       // The campfire's warmth spreads out from the terminal until it covers the window.
       const warmth = climate.heat * Math.hypot(width, height) * 1.05
       ctx.textAlign = 'center'
+      // A light breeze now and then. The fire brings its own, stronger wind.
+      breeze.step(dt)
+      untilBreeze -= dt
+      if (untilBreeze < 0 && climate.flame === 0) {
+        breeze.blow(0.3 + Math.random() * 0.15, 3)
+        untilBreeze = 11 + Math.random() * 8
+      }
+      ctx.font = `500 13px ${style.fontFamily}`
+      breeze.draw(ctx, 0.4, () => style.color)
       for (const flake of flakes) {
         const { depth } = flake
-        const wind = climate.wind(flake.x)
+        const wind = windAt(flake.x)
         const thawing = Math.hypot(flake.x - climate.x, flake.y - climate.y) < warmth
         flake.melt = Math.max(0, Math.min(1, flake.melt + (thawing ? 1.1 : -2) * dt))
         const melted = flake.melt > 0.3
@@ -90,6 +103,7 @@ export default function Snow() {
     return () => {
       cancelAnimationFrame(frameId)
       observer.disconnect()
+      climate.breeze = () => 0
       reduced?.removeEventListener('change', start)
     }
   }, [])

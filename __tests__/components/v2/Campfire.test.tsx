@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import Terminal, { type TerminalApi } from '@/components/v2/Terminal'
-import { climate, fireRequest } from '@/lib/v2/climate'
+import { asksForSnowman, climate, fireRequest } from '@/lib/v2/climate'
+import { createSnowYard } from '@/lib/v2/snowman'
+import { createWind } from '@/lib/v2/wind'
 
 const api: TerminalApi = {
   goTo: jest.fn(), navigate: jest.fn(), setTheme: jest.fn(), setVersion: jest.fn(),
@@ -78,4 +80,61 @@ test('holiday snow settles on the terminal before any fire is lit', async () => 
   await act(async () => { render(<Terminal open onClose={jest.fn()} api={api} snow />) })
   expect(document.querySelector('.campfire-front')).toBeInTheDocument()
   expect(screen.getByRole('dialog')).not.toHaveClass('lit')
+})
+
+test('asking for a snowman explains how, or says there is no snow', async () => {
+  expect(asksForSnowman('do you wanna build a snowman')).toBe(true)
+  const { rerender } = render(<Terminal open onClose={jest.fn()} api={api} />)
+  await run('snowman')
+  expect(screen.getByText('no snow to roll right now.')).toBeInTheDocument()
+  await act(async () => { rerender(<Terminal open onClose={jest.fn()} api={api} snow />) })
+  await run('build a snowman')
+  expect(screen.getByText(/stack three/)).toBeInTheDocument()
+})
+
+test('three rolled balls make a snowman, and the fire melts it', () => {
+  const onBuilt = jest.fn()
+  const shed = jest.fn()
+  const yard = createSnowYard({ onBuilt, shed })
+  const [w, h] = [580, 280]
+  yard.step(0.016, 0, false, w, h)
+  expect(yard.hover(100, h - 100)).toBeNull()
+  expect(yard.press(100, 40)).toBe(false)
+
+  const roll = (from: number, to: number): void => {
+    expect(yard.press(from, h - 10)).toBe(true)
+    for (let i = 1; i <= 40; i++) yard.move(from + (to - from) * i / 40, h - 10)
+  }
+  roll(30, 200)
+  yard.release()
+  roll(560, 380)
+  yard.move(200, 60)
+  yard.release()
+  expect(onBuilt).not.toHaveBeenCalled()
+  roll(360, 260)
+  yard.move(200, 30)
+  yard.release()
+  expect(onBuilt).toHaveBeenCalledTimes(1)
+  expect(yard.hover(200, h - 30)).toBe('pointer')
+
+  shed.mockClear()
+  for (let i = 0; i < 60 * 12; i++) yard.step(1 / 60, 1, true, w, h)
+  expect(shed).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), 'water')
+  expect(yard.hover(200, h - 30)).toBeNull()
+  expect(yard.press(200, h - 10)).toBe(false)
+})
+
+test('wind rises and dies away, and a weaker gust blows less', () => {
+  const peak = (power: number): number => {
+    const wind = createWind()
+    expect(wind.at(0)).toBe(0)
+    wind.blow(power, 3)
+    let most = 0
+    for (let i = 0; i < 400; i++) { wind.step(1 / 60); most = Math.max(most, wind.at(0)) }
+    expect(wind.at(0)).toBe(0)
+    expect(wind.age()).toBe(Infinity)
+    return most
+  }
+  expect(peak(0.35)).toBeGreaterThan(0)
+  expect(peak(0.35)).toBeLessThan(peak(1) / 2)
 })
