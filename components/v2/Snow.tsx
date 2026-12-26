@@ -9,6 +9,7 @@ type Flake = { x: number; y: number; depth: number; phase: number; melt: number 
 
 const AREA_PER_FLAKE = 20_000
 const MAX_FLAKES = 80
+const MIN_FLAKES = 28 // so a phone still gets a proper snowfall
 
 /** Quiet typed snow that falls behind the page. */
 export default function Snow() {
@@ -42,7 +43,7 @@ export default function Snow() {
       canvas.width = Math.round(w * ratio)
       canvas.height = Math.round(h * ratio)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      const count = Math.min(MAX_FLAKES, Math.round((w * h) / AREA_PER_FLAKE))
+      const count = Math.max(MIN_FLAKES, Math.min(MAX_FLAKES, Math.round((w * h) / AREA_PER_FLAKE)))
       flakes = Array.from({ length: count }, (_, i) => flakes[i] ?? {
         x: Math.random() * w,
         y: Math.random() * h,

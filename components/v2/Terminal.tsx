@@ -5,6 +5,7 @@ import { LINKS } from '@/data/v2/config'
 import { HOME_PROJECTS } from '@/data/v2/projects'
 import { asksForSnowman, coolClimate, finishWeather, fireRequest, fixWeatherTypo, WEATHER_LINES } from '@/lib/v2/climate'
 import { motionOff } from '@/lib/v2/motion'
+import { FULL_WINDOW, matches, TOUCH } from '@/lib/v2/screen'
 import Changelog from './Changelog'
 
 export type TerminalApi = {
@@ -370,9 +371,11 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
   const [histIdx, setHistIdx] = useState(-1);
   const [pos, setPos] = useState(() => {
     if (typeof window === 'undefined') return { x: 20, y: 20 }
+    // Sizes match v2.css. On a tablet it sits high, clear of the on-screen keyboard.
+    const [width, height, space] = matches(TOUCH) ? [680, 420, 0.55] : [580, 360, 1]
     return {
-      x: Math.max(20, (window.innerWidth - 580) / 2),
-      y: Math.max(20, (window.innerHeight - 360) / 2),
+      x: Math.max(20, (window.innerWidth - width) / 2),
+      y: Math.max(20, (window.innerHeight * space - height) / 2),
     }
   });
   const [isDragging, setIsDragging] = useState(false);
@@ -388,24 +391,42 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
 
   // Drag handlers
   useEffect(() => {
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       if (!dragOffset.current.active) return;
       setPos({ x: Math.max(0, e.clientX - dragOffset.current.dx), y: Math.max(0, e.clientY - dragOffset.current.dy) });
     };
-    const onUp = (e: MouseEvent) => {
+    const onUp = () => {
       if (!dragOffset.current.active) return;
       dragOffset.current.active = false;
       setIsDragging(false);
       document.body.style.userSelect = '';
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
   }, []);
 
-  const onBarMouseDown = (e: React.MouseEvent) => {
+  // Turning a tablet must not leave the terminal off the side of the screen.
+  useEffect(() => {
+    const onResize = () => {
+      const win = winRef.current;
+      if (!win || !matches(TOUCH)) return;
+      setPos((p) => ({
+        x: Math.max(0, Math.min(p.x, window.innerWidth - win.offsetWidth)),
+        y: Math.max(0, Math.min(p.y, window.innerHeight - win.offsetHeight)),
+      }));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const onBarPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
-    e.preventDefault();
     dragOffset.current = { active: true, dx: e.clientX - pos.x, dy: e.clientY - pos.y };
     setIsDragging(true);
     document.body.style.userSelect = 'none';
@@ -417,7 +438,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
     if (!open) return;
     const view = window.visualViewport;
     if (!view) return;
-    const mq = window.matchMedia('(max-width: 760px)');
+    const mq = window.matchMedia(FULL_WINDOW);
     const update = () => {
       if (mq.matches) setVv({ h: view.height, top: view.offsetTop });
       else setVv(null);
@@ -530,7 +551,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
       ctx.out(PUT_OUT_HINT);
     } else {
       // A terminal made taller by hand stays lifted if its prompt would drop off the screen.
-      const height = parseFloat(winRef.current?.style.height || '') || 360;
+      const height = parseFloat(winRef.current?.style.height || '') || (matches(TOUCH) ? 420 : 360);
       const over = Math.max(0, pos.y + height + 20 - window.innerHeight);
       setFire((f) => ({ ...f, lit: false, logs: 0, rise: Math.min(f.rise, over) }));
       ctx.ok('fire out. bundle up.');
@@ -549,6 +570,8 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
     const line = { kind: 'cmd', text: raw === typed ? input : raw, path: pathStr };
     setLines((ls) => wipes ? [line] : [...ls, line]);
     setClear(wipes || raw.toLowerCase() === 'clear');
+    // Puts the on-screen keyboard away, so there is room to see the fire or build.
+    if (wipes && matches(TOUCH)) inputRef.current?.blur();
     if (raw) {
       setHistory((h) => [...h, raw]);
       setHistIdx(-1);
@@ -626,7 +649,8 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
     >
       <div
         className={`term-bar${isDragging ? ' dragging' : ''}`}
-        onMouseDown={onBarMouseDown}
+        onPointerDown={onBarPointerDown}
+        onMouseDown={(e) => e.preventDefault()}
       >
         <div className="lights"><span></span><span></span><span></span></div>
         <div className="title">timothy_ou — zsh</div>
@@ -634,7 +658,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
         <button
           className="term-close"
           aria-label="close terminal"
-          onMouseDown={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={onClose}
         >✕</button>
       </div>

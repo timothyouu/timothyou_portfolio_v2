@@ -129,6 +129,33 @@ test('three rolled balls make a snowman, and the fire melts it', () => {
   expect(yard.press(200, h - 10)).toBe(false)
 })
 
+test('a snowball in the middle shuffles clear of the campfire', () => {
+  const yard = createSnowYard({ onBuilt: jest.fn(), shed: jest.fn() })
+  const [w, h] = [580, 280]
+  for (let i = 0; i < 60 * 40; i++) yard.step(1 / 60, 0, false, w, h) // snow settles again
+  expect(yard.press(180, h - 10)).toBe(true)
+  for (let x = 180; x <= 300; x += 3) yard.move(x, h - 10)
+  yard.release()
+  for (let i = 0; i < 60; i++) yard.step(1 / 60, 0.05, true, w, h)
+  yard.step(1 / 60, 0, false, w, h)
+  expect(yard.hover(w / 2, h - 45)).toBeNull()
+  expect(yard.hover(w / 2 + 95, h - 30)).toBe('grab')
+})
+
+test('fire commands put the keyboard away on touch screens only', async () => {
+  const media = window.matchMedia
+  render(<Terminal open onClose={jest.fn()} api={api} />)
+  const input = screen.getByRole('textbox')
+  await run("it's chilly")
+  expect(input).toHaveFocus()
+  window.matchMedia = jest.fn().mockReturnValue({ matches: true, addEventListener: jest.fn(), removeEventListener: jest.fn() })
+  await run('whoami')
+  expect(input).toHaveFocus()
+  await run('put it out')
+  expect(input).not.toHaveFocus()
+  window.matchMedia = media
+})
+
 test('fire commands wipe what came before them', async () => {
   render(<Terminal open onClose={jest.fn()} api={api} />)
   await run('whoami')

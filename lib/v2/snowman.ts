@@ -29,6 +29,7 @@ const OVERLAP = 0.84 // balls sink into each other a little
 const TAKE = 0.035 // rows picked up per pixel rolled
 const PACK = 34 // squared radius gained per row and column of snow
 const ROOMY = 580 // narrower terminals hold less snow, so each handful packs on more
+const FIRESIDE = 78 // half the width of the campfire
 const INK = {
   dark: { snow: '#eef3fa', water: '#8fc4ff', coal: '#0a0a0a', hat: '#a9a39c', stick: '#b98258', carrot: '#ff8a1f', scarf: '#ff6a5c', hint: '#8d8a88' },
   light: { snow: '#5f718b', water: '#2f6fe0', coal: '#1d2430', hat: '#2b2b2b', stick: '#7a4e30', carrot: '#d9580a', scarf: '#d3382c', hint: '#77736e' },
@@ -45,6 +46,7 @@ const drift = (i: number): number => 2.5 + Math.sin(i * 0.21) * 0.7 + Math.sin(i
 let ground: number[] = []
 let stacks: Stack[] = []
 let rolled = false
+let finished = false
 
 /** Snow piled on the terminal's floor. Drag it to roll a ball, and stack three for a snowman. */
 export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
@@ -53,6 +55,7 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
   let height = 0
   let time = 0
   let clear = true
+  let burning = false
   let shown = 1 // fades the balls out while the terminal has text in it
 
   const column = (x: number): number => clamp(Math.floor(x / width * ground.length), 0, ground.length - 1)
@@ -64,6 +67,16 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
   const stackAt = (x: number, y: number): Stack | undefined => stacks.findLast((stack) =>
     centres(stack.balls).some((up, i) => Math.hypot(x - stack.x, y - (height - up)) < stack.balls[i] + 5))
   const overGround = (x: number, y: number): boolean => ground.length > 0 && y > height - 38 && ground[column(x)] > 0.05
+
+  /** The next step, until a first snowman is finished. */
+  const hint = (): string => {
+    if (finished || held || burning) return ''
+    if (!rolled) return Math.min(...ground) > 1 ? 'drag the snow to roll it' : ''
+    const loose = stacks.filter((stack) => stack.balls.length === 1).length
+    if (stacks.some((stack) => stack.balls.length === 2)) return loose ? 'lift the head on top' : 'roll one more for the head'
+    if (loose > 1) return 'lift one ball onto another'
+    return loose ? 'now roll another ball' : ''
+  }
 
   const gather = (from: number, to: number): void => {
     if (!held) return
@@ -93,6 +106,7 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
     for (let i = 1; i < under.balls.length; i++) under.balls[i] = clamp(under.balls[i], under.balls[i - 1] * 0.62, under.balls[i - 1] * 0.8)
     if (under.balls.length < 3) return
     under.built = true
+    finished = true
     under.hop = 1
     for (let i = 0; i < 16; i++) shed(under.x + (hash(i, time) - 0.5) * 70, height - tall(under.balls) * hash(time, i), 'snow')
     onBuilt()
@@ -146,6 +160,7 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
       if (width && w !== width) for (const stack of stacks) stack.x *= w / width
       width = w
       height = h
+      burning = lit
       const count = Math.max(1, Math.round(w / COL))
       if (ground.length !== count) {
         const old = ground
@@ -170,6 +185,14 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
       }
       for (const stack of stacks) {
         stack.hop = Math.max(0, stack.hop - dt * 1.8)
+        if (lit && stack.balls.length) {
+          // Shuffles off the campfire, so it is not hidden while the snow melts.
+          const side = stack.x < w / 2 ? -1 : 1
+          const goal = w / 2 + side * Math.min(FIRESIDE + stack.balls[0], w / 2 - stack.balls[0])
+          const step = clamp((goal - stack.x) * side, 0, 110 * dt) * side
+          stack.x += step
+          if (!stack.built) stack.spin += step / stack.balls[0]
+        }
         if (stack.fall > 0) {
           stack.speed += 1500 * dt
           stack.fall = Math.max(0, stack.fall - stack.speed * dt)
@@ -290,9 +313,10 @@ export function createSnowYard({ shed, onBuilt }: Hooks): SnowYard {
         }
       }
       if (held) ball(held.x, held.y, held.r, held.spin)
-      if (!rolled && ground.length && Math.min(...ground) > 1) {
-        g.font = `500 11px ${family}`
-        type('drag the snow to roll it', w / 2, h - 44, ink.hint, 0.9)
+      const next = hint()
+      if (next) {
+        g.font = `600 12px ${family}`
+        type(next, w / 2, h - Math.max(44, ...stacks.map((stack) => tall(stack.balls) + 14)), ink.hint)
       }
       g.globalAlpha = 1
     },

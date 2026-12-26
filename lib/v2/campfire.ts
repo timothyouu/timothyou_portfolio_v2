@@ -1,5 +1,6 @@
 import { calmClimate, climate, windAt } from './climate'
 import { motionOff, onMotionChange } from './motion'
+import { FULL_WINDOW, TOUCH } from './screen'
 import { createSnowYard } from './snowman'
 import { createWind } from './wind'
 
@@ -68,7 +69,7 @@ const LOGS = [
 ]
 const STONES = LOGS.length - 1
 
-const PHONE = 760 // matches the terminal's full-window breakpoint
+const TABLET_ZOOM = 1.3
 const FIRE_FLOOR = 46 // the logs' height above the bottom of the terminal
 const FLAME_COL = 7.2
 const FLAME_ROW = 12
@@ -100,6 +101,8 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   const front: Layer = { el: parts.front, g: frontContext, w: 0, h: 0, scale: 1 }
   const floor: Layer = { el: parts.yard, g: yardContext, w: 0, h: 0, scale: 1 }
   const wind = createWind()
+  const fullWindow = window.matchMedia?.(FULL_WINDOW)
+  const touch = window.matchMedia?.(TOUCH)
   const fontStyle = getComputedStyle(parts.front)
 
   let lit = false
@@ -115,7 +118,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   let flicker = 1
   let gustHit = true
   let size = 1 // how big the terminal is, and so the fire and its light
-  let zoom = 1 // phones draw the fire and snow larger, to fill the screen
+  let zoom = 1 // phones and tablets draw the fire and snow larger
   let reach = 0
   let swipeRest = 0
   let rolling = false
@@ -157,11 +160,11 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
   const measure = (): void => {
     const w = win.getBoundingClientRect()
     const m = mid.getBoundingClientRect()
-    const phone = window.innerWidth <= PHONE
+    const phone = fullWindow?.matches ?? false
     box = { left: w.left, top: w.top, bottom: w.bottom, width: w.width, height: w.height, midLeft: m.left, midTop: m.top, phone }
-    size = phone ? 1 : clamp(Math.sqrt(w.width * w.height / LIT_AREA), 0.5, 1.8)
     // Leaves room above the flames for the terminal's reply.
-    const fits = phone ? clamp(Math.min(m.width / PHONE_ART.width, (m.height - 90) / PHONE_ART.height), 1, 2) : 1
+    const fits = phone ? clamp(Math.min(m.width / PHONE_ART.width, (m.height - 90) / PHONE_ART.height), 1, 2) : touch?.matches ? TABLET_ZOOM : 1
+    size = phone ? 1 : clamp(Math.sqrt(w.width * w.height / LIT_AREA) / fits, 0.5, 1.8)
     if (fits !== zoom) {
       zoom = fits
       win.style.setProperty('--fire-zoom', String(zoom))
@@ -538,6 +541,8 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     const m = mid.getBoundingClientRect()
     return [(event.clientX - m.left) / zoom, (event.clientY - m.top) / zoom]
   }
+  const nearFire = (at: PointerEvent | Touch): boolean =>
+    lit && Math.hypot(at.clientX - climate.x, at.clientY - climate.y) < 90 * zoom
   const pointerMoved = (event: PointerEvent): void => {
     if (motionOff()) return
     const now = performance.now()
@@ -560,7 +565,7 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     if (snow && yard.press(x, y)) {
       rolling = true
       mid.style.cursor = 'grabbing'
-    } else if (lit && Math.hypot(event.clientX - climate.x, event.clientY - climate.y) < 90 * zoom) {
+    } else if (nearFire(event)) {
       flare = 1.2
       throwSparks(14)
     }
@@ -573,9 +578,11 @@ export function createCampfire(parts: CampfireParts): Campfire | null {
     yard.release()
   }
   const left = (): void => { cursor.x = cursor.y = -999 }
-  // Rolling snow on a touch screen must not scroll the terminal or raise the keyboard.
+  // Rolling snow or poking the fire on a touch screen must not scroll the terminal or raise the keyboard.
   const touched = (event: TouchEvent): void => {
-    if (snow && (rolling || yard.hover(...inTerminal(event.touches[0])))) event.preventDefault()
+    if (event.target instanceof Element && event.target.closest('a, button')) return
+    const [finger] = event.touches
+    if (nearFire(finger) || (snow && (rolling || yard.hover(...inTerminal(finger))))) event.preventDefault()
   }
   mid.addEventListener('pointerdown', pressed)
   mid.addEventListener('touchstart', touched, { passive: false })
