@@ -221,7 +221,7 @@ body.dark .holiday-lights { --red: #ff6a5c; --gold: #ffc757; --green: #5fd98a; -
 body.dark .holiday-lights span { text-shadow: 0 0 6px var(--bulb), 0 0 16px var(--bulb); }
 @keyframes lights-twinkle { 50% { opacity: .42; } }
 @keyframes lights-on { from { color: var(--fg-dim); text-shadow: none; } }
-@media (prefers-reduced-motion: reduce) { .holiday-lights-bulbs, .holiday-lights span { animation: none; } }
+body.no-motion :is(.holiday-lights-bulbs, .holiday-lights span) { animation: none; }
 
 /* ---- Hackathon badge ---- */
 .badge { position: absolute; right: 0; top: -57px; width: min(336px, 30vw); height: 500px; pointer-events: none; z-index: 6; }
@@ -639,9 +639,7 @@ button.badge-row:focus-visible { outline-offset: -2px; }
   color: var(--fg-muted);
   font-size: 12px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .braille-frame :is(.ascii-original, .braille-art, .braille-photo) { transition: none; }
-}
+body.no-motion .braille-frame :is(.ascii-original, .braille-art, .braille-photo) { transition: none; }
 
 /* Experience timeline */
 .timeline { display: flex; flex-direction: column; gap: 0; }
@@ -995,7 +993,7 @@ button.badge-row:focus-visible { outline-offset: -2px; }
 .term-win.lit { height: min(500px, calc(100vh - 40px)); border-color: #c8590a; }
 .term-win.lit .term-body { bottom: min(62%, calc(250px * var(--fire-zoom, 1))); }
 /* Keeps typed lines off the snow piled on the floor. */
-@media (prefers-reduced-motion: no-preference) { .term-win.snowy:not(.lit) .term-body { bottom: calc(36px * var(--fire-zoom, 1)); } }
+body:not(.no-motion) .term-win.snowy:not(.lit) .term-body { bottom: calc(36px * var(--fire-zoom, 1)); }
 .campfire { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .campfire-front { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1001; pointer-events: none; font-family: var(--mono); }
 /* Painted once per theme. The script only moves and fades them. */
@@ -1227,12 +1225,10 @@ button.term-complete { display: none; }
 .multiple .project-preview-caption { position: static; display: block; padding: 6px 0; background: transparent; }
 .project-preview-hint { position: absolute; bottom: 6px; right: 6px; padding: 2px 6px; background: #111d; color: #fff; font-size: 10px; line-height: 1.5; }
 .project-image-preview:focus-visible .project-preview-images { transition: none; }
-@media (prefers-reduced-motion: reduce) { .project-preview-images { transition: none; } }
+body.no-motion .project-preview-images { transition: none; }
 
 /* A theme change spreads out from the control that was pressed. */
 .theme-reveal::view-transition-old(root), .theme-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
-@media (prefers-reduced-motion: reduce) {
-  a.link, .badge *, .project, .project *, .project::before { transition: none !important; }
-  .projects .project, .project-detail > *, .settings-panel { animation: none !important; }
-}
+body.no-motion :is(a.link, .badge *, .project, .project *), body.no-motion .project::before { transition: none !important; }
+body.no-motion :is(.projects .project, .project-detail > *, .settings-panel) { animation: none !important; }

@@ -8,6 +8,7 @@ export type Tweaks = {
   theme: 'light' | 'dark'
   cursorBlink: boolean
   hoverReveal: 'ascii' | 'realistic'
+  motion: boolean
   snow: boolean
   lights: boolean
 }
@@ -18,6 +19,7 @@ export const TWEAK_DEFAULTS: Tweaks = {
   theme: 'light',
   cursorBlink: true,
   hoverReveal: 'ascii',
+  motion: true,
   snow: true,
   lights: true,
 }

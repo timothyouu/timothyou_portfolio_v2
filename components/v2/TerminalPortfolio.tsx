@@ -9,6 +9,7 @@ import About from './About'
 import type { TerminalApi } from './Terminal'
 import VersionToggle from './VersionToggle'
 import { scrollToElement } from '@/lib/utils'
+import { glideTo, setMotion } from '@/lib/v2/motion'
 import { isHolidaySeason } from '@/lib/v2/season'
 
 const Terminal = lazy(() => import('./Terminal'))
@@ -53,6 +54,8 @@ export default function TerminalPortfolio() {
     document.body.classList.toggle('reveal-realistic', revealMode === 'realistic')
     document.body.classList.remove('no-reveal')
   }, [t.font, t.asciiSize, t.theme, t.cursorBlink, t.hoverReveal])
+
+  useEffect(() => setMotion(t.motion), [t.motion])
 
   const [version, setVersion] = useState<'v1' | 'v2'>('v2')
   const [page, setPage] = useState<string>('home')
@@ -113,7 +116,7 @@ export default function TerminalPortfolio() {
     } else if (navigation.id) {
       scrollToElement(navigation.id)
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      glideTo(0)
     }
   }, [navigation])
 

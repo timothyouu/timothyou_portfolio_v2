@@ -1,3 +1,5 @@
+import { motionOff, onMotionChange } from './motion'
+
 // The strap is a chain of points and the card is a heavy last link, so swinging,
 // dragging and throwing all come out of the same small simulation.
 const LINKS = 8
@@ -35,11 +37,10 @@ function hangingPoints(): Point[] {
 }
 
 export function createBadgeMotion({ stage, card, turn, strap }: BadgeElements): BadgeMotion {
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')
   const cleanup = new AbortController()
   const { signal } = cleanup
   let points = hangingPoints()
-  let still = reduced?.matches ?? false
+  let still = motionOff()
   let visible = true
   let frameId = 0
   let last = 0
@@ -197,11 +198,11 @@ export function createBadgeMotion({ stage, card, turn, strap }: BadgeElements): 
   window.addEventListener('pointerup', release, { signal })
   window.addEventListener('pointercancel', release, { signal })
   document.addEventListener('visibilitychange', wake, { signal })
-  reduced?.addEventListener?.('change', () => {
-    still = reduced.matches
+  const stopListening = onMotionChange(() => {
+    still = motionOff()
     if (still) settle()
     wake()
-  }, { signal })
+  })
 
   const inView = typeof IntersectionObserver === 'undefined' ? null
     : new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; wake() })
@@ -224,6 +225,7 @@ export function createBadgeMotion({ stage, card, turn, strap }: BadgeElements): 
     wasDragged: () => dragged,
     destroy() {
       cleanup.abort()
+      stopListening()
       cancelAnimationFrame(frameId)
       visible = false
       inView?.disconnect()

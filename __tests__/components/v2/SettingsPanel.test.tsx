@@ -61,6 +61,14 @@ describe('v2/SettingsPanel', () => {
     expect(setTweak).toHaveBeenCalledWith(name, false)
   })
 
+  it('offers the motion switch all year, on by default', async () => {
+    const setTweak = jest.fn()
+    render(<SettingsPanel {...defaultProps} setTweak={setTweak} />)
+    expect(screen.getByLabelText('motion on')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.setup().click(screen.getByLabelText('motion off'))
+    expect(setTweak).toHaveBeenCalledWith('motion', false)
+  })
+
   it('calls onClose when close button is clicked', async () => {
     const onClose = jest.fn()
     render(<SettingsPanel {...defaultProps} onClose={onClose} />)
