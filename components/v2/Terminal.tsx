@@ -351,6 +351,9 @@ export function buildCommands(api: TerminalApi, getNavPath: () => string[], setN
   return cmds;
 }
 
+// Repeated with every log, because feeding the fire wipes the lines before it.
+const PUT_OUT_HINT = 'say "put it out" when you\'re warm.';
+
 export default function Terminal({ open, onClose, api, snow = false }: { open: boolean; onClose: () => void; api: TerminalApi; snow?: boolean }) {
   const [lines, setLines] = useState<any[]>([]);
   const [game, setGame] = useState<GameName | null>(null);
@@ -513,6 +516,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
     if (request === 'light' && fire.lit) {
       setFire((f) => ({ ...f, logs: f.logs + 1 }));
       ctx.ok('tossed another log on.');
+      ctx.out(PUT_OUT_HINT);
       return;
     }
     if (request === 'out' && !fire.lit) return ctx.out('nothing is burning.');
@@ -523,7 +527,7 @@ export default function Terminal({ open, onClose, api, snow = false }: { open: b
     if (request === 'light') {
       setFire({ lit: true, used: true, logs: 0, rise: Math.max(0, Math.min(70, pos.y - 20)) });
       ctx.ok('come sit by the fire.');
-      ctx.out('say "put it out" when you\'re warm.');
+      ctx.out(PUT_OUT_HINT);
     } else {
       // A terminal made taller by hand stays lifted if its prompt would drop off the screen.
       const height = parseFloat(winRef.current?.style.height || '') || 360;
