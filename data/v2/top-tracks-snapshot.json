@@ -1,17 +1,9 @@
 {
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "tracks": [
-    {
-      "name": "cigarette smoke",
-      "artist": "Olivia Rodrigo"
-    },
     {
       "name": "Stop the Wedding!",
       "artist": "Ashe"
-    },
-    {
-      "name": "TV",
-      "artist": "Billie Eilish"
     },
     {
       "name": "Casual",
@@ -20,6 +12,14 @@
     {
       "name": "Sunsetz",
       "artist": "Cigarettes After Sex"
+    },
+    {
+      "name": "Bags",
+      "artist": "Clairo"
+    },
+    {
+      "name": "Sparks",
+      "artist": "Coldplay"
     }
   ]
 }
