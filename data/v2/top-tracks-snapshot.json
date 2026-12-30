@@ -1,9 +1,13 @@
 {
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "tracks": [
     {
       "name": "Stop the Wedding!",
       "artist": "Ashe"
+    },
+    {
+      "name": "TV",
+      "artist": "Billie Eilish"
     },
     {
       "name": "Sunsetz",
@@ -16,10 +20,6 @@
     {
       "name": "Bags",
       "artist": "Clairo"
-    },
-    {
-      "name": "Sparks",
-      "artist": "Coldplay"
     }
   ]
 }
